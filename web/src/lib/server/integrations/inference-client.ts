@@ -141,10 +141,25 @@ function humanizeInferenceDetail(detail: string): string {
   return detail;
 }
 
+/** Error from the inference service, with its HTTP status so callers can
+ * tell a rejected photo (422 wrong kind of photo, 400 unreadable) from the
+ * service being down or broken. `rawDetail` is FastAPI's message as sent. */
+export class InferenceError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly rawDetail: string | null
+  ) {
+    super(message);
+    this.name = "InferenceError";
+  }
+}
+
 async function throwInferenceError(res: Response): Promise<never> {
   const body = await res.json().catch(() => null);
-  const detail = typeof body?.detail === "string" ? humanizeInferenceDetail(body.detail) : null;
-  throw new Error(detail ?? `Inference service trả lỗi (${res.status})`);
+  const raw = typeof body?.detail === "string" ? body.detail : null;
+  const detail = raw ? humanizeInferenceDetail(raw) : null;
+  throw new InferenceError(detail ?? `Inference service trả lỗi (${res.status})`, res.status, raw);
 }
 
 export async function predictImage(buffer: Buffer, filename: string, opts?: FundusCallOptions): Promise<PredictResult> {
