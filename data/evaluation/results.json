@@ -1,0 +1,143 @@
+{
+  "generated_at": "2026-12-01 17:17",
+  "service": "http://127.0.0.1:8000",
+  "dr": {
+    "dataset": "test_images (APTOS), 4 per grade",
+    "n": 20,
+    "rejected": 0,
+    "accuracy": 0.8,
+    "within_one": 1.0,
+    "qwk": 0.9523809523809523,
+    "confusion": [
+      [
+        4,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        3,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        4,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        1,
+        2
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        4
+      ]
+    ]
+  },
+  "amd_small": {
+    "dataset": "amd_test",
+    "likely_odir_sourced": 9,
+    "n": 10,
+    "tp": 5,
+    "fp": 0,
+    "tn": 5,
+    "fn": 0,
+    "accuracy": 1.0,
+    "sensitivity": 1.0,
+    "specificity": 1.0,
+    "precision": 1.0,
+    "f1": 1.0,
+    "auc": 1.0
+  },
+  "cataract": {
+    "in_distribution": {
+      "dataset": "cataract_test (same Kaggle source as training)",
+      "n": 10,
+      "tp": 5,
+      "fp": 0,
+      "tn": 5,
+      "fn": 0,
+      "accuracy": 1.0,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "auc": 1.0
+    },
+    "healthy_faces": {
+      "dataset": "4 healthy adults, 16 photos (full face / upper face / eyes crops)",
+      "photos": 16,
+      "rejected_by_gate": 4,
+      "eyes_classified": 22,
+      "flagged_cataract": 19,
+      "false_positive_rate": 0.8636363636363636,
+      "false_positive_rate_95ci": [
+        0.6666458812053,
+        0.9525108273576373
+      ]
+    }
+  },
+  "airogs": {
+    "dataset": "EyePACS-AIROGS-light-v2 test split (held out)",
+    "rejected_by_gate_or_error": {},
+    "glaucoma": {
+      "n": 770,
+      "tp": 328,
+      "fp": 120,
+      "tn": 265,
+      "fn": 57,
+      "accuracy": 0.7701298701298701,
+      "sensitivity": 0.8519480519480519,
+      "specificity": 0.6883116883116883,
+      "precision": 0.7321428571428571,
+      "f1": 0.787515006002401,
+      "auc": 0.8493304098498904
+    },
+    "amd_false_positive_check": {
+      "n": 770,
+      "flagged_amd": 532,
+      "flagged_rate": 0.6909090909090909,
+      "flagged_rate_95ci": [
+        0.6573876256769953,
+        0.7225350871882734
+      ],
+      "flagged_rate_on_non_glaucoma": 0.548051948051948,
+      "flagged_rate_on_glaucoma": 0.8337662337662337,
+      "prob_amd_quantiles": {
+        "0.25": 0.2253478653728962,
+        "0.5": 0.9515735507011414,
+        "0.75": 0.9988776594400406,
+        "0.9": 0.9999373316764831
+      },
+      "share_prob_over_0.9": 0.5506493506493506,
+      "note": "No AMD labels: AMD prevalence in a screening population is a few percent at most, so any flagged rate well above that is mostly false positives."
+    },
+    "multidisease": {
+      "n": 770,
+      "top_label_distribution": {
+        "normal": 399,
+        "glaucoma": 150,
+        "diabetes": 142,
+        "other": 36,
+        "amd": 15,
+        "hypertension": 15,
+        "cataract": 9,
+        "myopia": 4
+      },
+      "glaucoma_prob_auc_vs_airogs_label": 0.8401619160060718
+    }
+  },
+  "seconds": 149
+}
