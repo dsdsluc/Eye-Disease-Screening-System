@@ -1,0 +1,11 @@
+# Only config/, inference/ and the requirements files go into the image --
+# never .env, .venv, models/ (mounted at runtime), web/, data or documents.
+**
+!config/
+!config/**
+!inference/
+!inference/**
+!requirements.txt
+!docker/constraints.txt
+**/__pycache__
+**/*.py[cod]

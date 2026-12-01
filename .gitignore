@@ -26,6 +26,8 @@ models/
 *.pkl
 *.pt
 *.onnx
+# Small, Apache-2.0, needed by the cataract eye crop -- keep it in the repo.
+!config/cataract/face_detection_yunet.onnx
 
 # Runtime and downloaded data
 data/raw/

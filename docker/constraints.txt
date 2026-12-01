@@ -1,0 +1,25 @@
+# Versions verified with this codebase (the local .venv, 2026-12-01). Used as
+# pip constraints in the Dockerfile so an image build is reproducible while
+# requirements.txt stays loose. Bump deliberately, then rerun pytest and
+# scripts/smoke_test.py against a real GPU.
+fastapi==0.141.1
+starlette==1.6.0
+pydantic==2.13.4
+uvicorn==0.52.4
+python-multipart==0.0.32
+timm==1.0.28
+numpy==2.2.6
+pillow==12.3.0
+# 5.x matters: models/cataract/engine.py relies on cv2.FaceDetectorYN
+# (CascadeClassifier is gone from the 5.0 Python bindings).
+opencv-python==5.0.0.93
+opencv-python-headless==5.0.0.93
+scikit-learn==1.7.2
+joblib==1.5.3
+fundus-image-toolbox==0.1.3
+open_clip_torch==3.3.0
+huggingface_hub==1.28.0
+ftfy==6.3.1
+regex==2026.9.3
+openai==3.3.1
+python-dotenv==1.2.3

@@ -57,9 +57,10 @@ async def _load_engine(name: str) -> None:
         engines[name] = await asyncio.to_thread(lambda: _resolve(ENGINE_FACTORIES[name])())
     except Exception as exc:
         engine_errors[name] = f"{type(exc).__name__}: {exc}"
-        logger.exception("Engine %r failed to load -- its endpoints will return 503", name)
+        logger.exception("Engine %r failed to load -- its endpoints will return 503", name, extra={"engine": name})
     else:
-        logger.info("Engine %r loaded in %.1fs", name, time.perf_counter() - t0)
+        load_s = round(time.perf_counter() - t0, 1)
+        logger.info("Engine %r loaded in %.1fs", name, load_s, extra={"engine": name, "load_seconds": load_s})
 
 
 async def load_all() -> None:
@@ -137,8 +138,11 @@ async def run_engine(fn: Callable[..., dict], *args: Any) -> dict:
         raise
     task.add_done_callback(lambda t: _on_engine_call_done(slots, t))
     name = getattr(fn, "__qualname__", repr(fn))
+    t0 = time.perf_counter()
     try:
-        return await asyncio.wait_for(asyncio.shield(task), settings.TIMEOUT_SECONDS)
+        result = await asyncio.wait_for(asyncio.shield(task), settings.TIMEOUT_SECONDS)
+        logger.info("engine call %s", name, extra={"engine_call": name, "duration_ms": round((time.perf_counter() - t0) * 1000, 1)})
+        return result
     except asyncio.TimeoutError as exc:
         logger.error("Engine call %s exceeded %ss", name, settings.TIMEOUT_SECONDS)
         raise HTTPException(504, "Model xử lý quá lâu, vui lòng thử lại sau.") from exc

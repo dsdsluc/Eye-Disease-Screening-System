@@ -1,0 +1,41 @@
+# Inference service only -- web/ (Next.js) keeps running on the host with
+# `npm run dev` and reaches this at INFERENCE_URL=http://127.0.0.1:8000.
+#
+# Needs an NVIDIA GPU visible to Docker (Docker Desktop + WSL2 on Windows,
+# or nvidia-container-toolkit on Linux).
+#
+# Secrets come from the repo-root .env (read by compose for ${...} below);
+# only the ones this service needs are passed in -- not DATABASE_URL or the
+# Cloudinary keys.
+services:
+  inference:
+    build: .
+    image: fundas-inference:latest
+    ports:
+      # Loopback only: web/ is the only intended client.
+      - "127.0.0.1:8000:8000"
+    environment:
+      INFERENCE_API_KEY: ${INFERENCE_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      INFERENCE_ENGINES: ${INFERENCE_ENGINES:-}
+      INFERENCE_MAX_CONCURRENCY: ${INFERENCE_MAX_CONCURRENCY:-2}
+      INFERENCE_TIMEOUT_SECONDS: ${INFERENCE_TIMEOUT_SECONDS:-60}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - ./models:/app/models:ro
+      - model-cache:/cache
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    # Comes back up after a crash (plans/archetechture.txt audit 2.1: a rare
+    # native-level crash that Python can't catch). Remove this line to keep
+    # the old start-it-by-hand behaviour.
+    restart: unless-stopped
+
+volumes:
+  model-cache:

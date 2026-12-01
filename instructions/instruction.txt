@@ -60,3 +60,36 @@ Luu y:
   3. Dung xong thi tat ca hai terminal (Ctrl+C) hoac taskkill tien trinh
      python.exe (uvicorn) va node.exe (next dev) -- khong co gi tu dong
      don dep, ca hai deu phai tat thu cong.
+
+
+4. CHAY FASTAPI BANG DOCKER (tuy chon, thay cho muc 1)
+------------------------------------------------------
+Can Docker Desktop dang chay (WSL2) va GPU NVIDIA. models/ (~11GB) KHONG
+nam trong image -- duoc mount vao luc chay (xem docker-compose.yml).
+
+    cd D:\Fundas_System
+    docker compose build inference        # lan dau lau (~3GB torch)
+    docker compose up -d inference
+    docker compose logs -f inference      # log JSON, moi dong 1 ban ghi
+
+Kiem tra:
+    curl http://127.0.0.1:8000/health     # 200 = process song
+    curl http://127.0.0.1:8000/ready      # 200 = da load xong moi model
+
+Luu y:
+  - compose doc bien tu .env goc: INFERENCE_API_KEY, OPENAI_API_KEY (chi
+    truyen cac bien nay vao container, KHONG truyen DATABASE_URL/Cloudinary).
+  - restart: unless-stopped -> container tu bat lai neu bi crash. Muon bat
+    tay nhu cu thi xoa dong do trong docker-compose.yml.
+  - Trong so CLIP + model dinh vi dia thi tai lan dau, luu o volume
+    model-cache (khong tai lai moi lan khoi dong).
+
+
+5. LOG
+-------
+  - Mac dinh JSON (LOG_FORMAT=json). Chay tay muon de doc: dat
+    LOG_FORMAT=text truoc khi chay scripts\run_server.py.
+  - Moi request co X-Request-ID (tra ve trong header response); dong log
+    "fundas.access" ghi method/path/status/duration_ms, cac dong
+    "engine call" ghi thoi gian tung model -- cung request_id.
+  - KHONG bao gio ghi ten file upload (co the chua ten benh nhan).

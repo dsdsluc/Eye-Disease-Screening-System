@@ -22,11 +22,13 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 
 from inference.core import settings
+from inference.core.log import RequestContextMiddleware, setup_logging
 from inference.routers import llm, screening, system
 from inference.runtime import engines as registry
 from inference.runtime.security import require_api_key
 from inference.runtime.uploads import reject_oversized_uploads
 
+setup_logging()
 logger = logging.getLogger("fundas.inference")
 
 
@@ -41,6 +43,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Fundas Inference Service", version="1.2.0", lifespan=lifespan)
 app.middleware("http")(reject_oversized_uploads)
+# Added last = outermost: even a 413 from the size check gets a request id
+# and an access line.
+app.add_middleware(RequestContextMiddleware)
 
 _authenticated = [Depends(require_api_key)]
 app.include_router(system.probes)
