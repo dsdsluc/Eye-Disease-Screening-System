@@ -21,6 +21,7 @@ from openai import OpenAI
 
 import inference.core.config  # noqa: F401 -- loads the repo-root .env (OPENAI_API_KEY / OPENAI_MODEL)
 from inference.core.config import BEST_THRESHOLDS
+from inference.core.settings import LLM_TIMEOUT_SECONDS
 
 MODEL = os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
 
@@ -37,7 +38,7 @@ def _get_client() -> OpenAI:
         key = os.environ.get("OPENAI_API_KEY")
         if not key:
             raise LlmUnavailable("OPENAI_API_KEY chưa được cấu hình cho dịch vụ inference.")
-        _client = OpenAI(api_key=key)
+        _client = OpenAI(api_key=key, timeout=LLM_TIMEOUT_SECONDS)
     return _client
 
 

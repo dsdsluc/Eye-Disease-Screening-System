@@ -13,17 +13,21 @@ the whole point of the warm-cache optimization.
 """
 import asyncio
 import logging
+import secrets
 import tempfile
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Callable, Literal
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 logger = logging.getLogger("fundas.inference")
 
+from inference.core import settings
+from inference.core.config import AMD_CONFIG, CATARACT_CONFIG, GLAUCOMA_CONFIG, MODEL_CONFIG, MULTIDISEASE_CONFIG
 from inference.models.amd.engine import AmdEngine
 from inference.models.cataract.engine import CataractEngine
 from inference.models.dr.engine import InferenceEngine
@@ -43,43 +47,78 @@ ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 _UPLOAD_CHUNK_BYTES = 1024 * 1024
 
-engine: InferenceEngine | None = None
-quality_engine: QualityEngine | None = None
-multidisease_engine: MultiDiseaseEngine | None = None
-glaucoma_engine: GlaucomaEngine | None = None
-amd_engine: AmdEngine | None = None
-cataract_engine: CataractEngine | None = None
-modality_gate: ModalityGate | None = None
+_ENGINE_FACTORIES: dict[str, Callable[[], Any]] = {
+    "dr": InferenceEngine,
+    "quality": QualityEngine,
+    "multidisease": MultiDiseaseEngine,
+    "glaucoma": GlaucomaEngine,
+    "amd": AmdEngine,
+    "cataract": CataractEngine,
+    "modality_gate": ModalityGate,
+}
+assert set(_ENGINE_FACTORIES) == set(settings.ENGINE_NAMES)
+
+# Loaded engines by name. An engine that failed to load (or was left out of
+# INFERENCE_ENGINES) is simply absent: its endpoints answer 503 while the
+# rest of the service keeps working, instead of one bad checkpoint taking
+# the whole process down at startup.
+engines: dict[str, Any] = {}
+engine_errors: dict[str, str] = {}
+_started_at: float | None = None
+
+# Caps how many model calls run on the GPU at once (INFERENCE_MAX_CONCURRENCY)
+# so a burst of uploads queues instead of running out of VRAM.
+_gpu_slots = asyncio.Semaphore(settings.MAX_CONCURRENCY)
+
+
+async def _load_engine(name: str) -> None:
+    started = time.perf_counter()
+    try:
+        engines[name] = await asyncio.to_thread(_ENGINE_FACTORIES[name])
+    except Exception as exc:
+        engine_errors[name] = f"{type(exc).__name__}: {exc}"
+        logger.exception("Engine %r failed to load -- its endpoints will return 503", name)
+    else:
+        logger.info("Engine %r loaded in %.1fs", name, time.perf_counter() - started)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global engine, quality_engine, multidisease_engine, glaucoma_engine, amd_engine, cataract_engine, modality_gate
-    # Independent models (DR ensemble, quality gatekeeper, multi-disease
-    # screening, glaucoma specialist screening, AMD specialist screening,
-    # cataract specialist screening, CLIP modality gatekeeper) -- load
-    # concurrently so total startup time is max(), not sum(), of the seven.
-    (
-        engine,
-        quality_engine,
-        multidisease_engine,
-        glaucoma_engine,
-        amd_engine,
-        cataract_engine,
-        modality_gate,
-    ) = await asyncio.gather(
-        asyncio.to_thread(InferenceEngine),
-        asyncio.to_thread(QualityEngine),
-        asyncio.to_thread(MultiDiseaseEngine),
-        asyncio.to_thread(GlaucomaEngine),
-        asyncio.to_thread(AmdEngine),
-        asyncio.to_thread(CataractEngine),
-        asyncio.to_thread(ModalityGate),
-    )
+    global _started_at
+    if settings.API_KEY is None:
+        logger.warning("INFERENCE_API_KEY is not set -- every endpoint is open to anyone who can reach this port.")
+    # Independent models -- load concurrently so total startup time is
+    # max(), not sum(), of them.
+    await asyncio.gather(*(_load_engine(name) for name in settings.ENABLED_ENGINES))
+    _started_at = time.time()
     yield
+    engines.clear()
 
 
-app = FastAPI(title="Fundas Inference Service", lifespan=lifespan)
+def _engine(name: str) -> Any:
+    eng = engines.get(name)
+    if eng is None:
+        if name not in settings.ENABLED_ENGINES:
+            reason = "không được bật (INFERENCE_ENGINES)"
+        elif _started_at is None:
+            reason = "đang khởi động"
+        else:
+            reason = "không tải được, xem log của dịch vụ"
+        raise HTTPException(503, f"Model '{name}' hiện không khả dụng ({reason}).")
+    return eng
+
+
+async def require_api_key(x_api_key: str | None = Header(None)) -> None:
+    if settings.API_KEY is None:
+        return
+    if x_api_key is None or not secrets.compare_digest(x_api_key.encode(), settings.API_KEY.encode()):
+        raise HTTPException(401, "Thiếu hoặc sai X-API-Key.")
+
+
+app = FastAPI(title="Fundas Inference Service", version="1.1.0", lifespan=lifespan)
+# Every model/LLM endpoint lives on this router and needs X-API-Key;
+# /health and /ready stay on `app` so probes work without the secret.
+api = APIRouter(dependencies=[Depends(require_api_key)])
 
 
 @app.middleware("http")
@@ -106,7 +145,11 @@ async def reject_oversized_uploads(request, call_next):
     can't prevent Starlette's own initial spool.
     """
     content_length = request.headers.get("content-length")
-    if content_length and int(content_length) > MAX_UPLOAD_BYTES:
+    try:
+        declared = int(content_length) if content_length else 0
+    except ValueError:
+        return JSONResponse({"detail": "Content-Length không hợp lệ."}, status_code=400)
+    if declared > MAX_UPLOAD_BYTES:
         return JSONResponse(
             {"detail": f"File quá lớn (giới hạn {MAX_UPLOAD_BYTES // (1024 * 1024)}MB)."},
             status_code=413,
@@ -289,13 +332,35 @@ async def _run_engine(fn: Callable[..., dict], *args: Any) -> dict:
     (instead of only 4xx-ing silently) at least gives that failure mode a
     trail to investigate if it recurs.
     """
+    # GPU slot + timeout: the slot is released when the worker THREAD ends,
+    # not when this request gives up -- a thread can't be killed, so a
+    # timed-out call keeps occupying the GPU until it really finishes, and
+    # letting the next request in early would defeat the cap.
+    await _gpu_slots.acquire()
     try:
-        return await asyncio.to_thread(fn, *args)
+        task = asyncio.ensure_future(asyncio.to_thread(fn, *args))
+    except BaseException:
+        _gpu_slots.release()
+        raise
+    task.add_done_callback(_release_gpu_slot)
+    try:
+        return await asyncio.wait_for(asyncio.shield(task), settings.TIMEOUT_SECONDS)
+    except asyncio.TimeoutError as exc:
+        logger.error("Engine call %s exceeded %ss", getattr(fn, "__qualname__", fn), settings.TIMEOUT_SECONDS)
+        raise HTTPException(504, "Model xử lý quá lâu, vui lòng thử lại sau.") from exc
     except HTTPException:
         raise
     except Exception as exc:
         logger.exception("Engine call failed for %s", getattr(fn, "__qualname__", fn))
         raise HTTPException(400, "Không thể xử lý ảnh này, vui lòng kiểm tra định dạng/nội dung file.") from exc
+
+
+def _release_gpu_slot(task: asyncio.Future) -> None:
+    _gpu_slots.release()
+    # Mark the exception as retrieved when nobody awaited it (timeout /
+    # client disconnect), so asyncio doesn't log "never retrieved".
+    if not task.cancelled():
+        task.exception()
 
 
 async def _check_fundus(tmp_path: Path, skip_quality: bool = False) -> dict | None:
@@ -321,14 +386,14 @@ async def _check_fundus(tmp_path: Path, skip_quality: bool = False) -> dict | No
     lượt khám flow scores each photo once at upload, then runs several
     services on it). The CLIP gate above always runs regardless.
     """
-    gate_result = await _run_engine(modality_gate.check, tmp_path, "fundus")
-    if not gate_result["passed"]:
-        raise HTTPException(
-            422,
-            f"Ảnh không giống ảnh chụp đáy mắt (fundus) -- có vẻ giống: "
-            f"{gate_result['predicted']}. Vui lòng dùng ảnh chụp bởi máy fundus chuyên dụng.",
-        )
+    await _require_modality(tmp_path, "fundus")
     if skip_quality:
+        return None
+    # Quality is advisory only, so a missing QuickQual engine degrades to
+    # "no quality info" instead of failing the whole screening.
+    quality_engine = engines.get("quality")
+    if quality_engine is None:
+        logger.warning("Quality engine unavailable -- returning quality=null for %s", tmp_path)
         return None
     quality_result = await _run_engine(quality_engine.check, tmp_path, "fail_open")
     if quality_result["level"] != "good":
@@ -345,13 +410,28 @@ async def _check_external_eye(tmp_path: Path) -> None:
     a fundus photo. No quality-check chained here: QuickQual was trained on
     fundus photos (plans/archetechture.txt "Van de A"'s companion note), it
     has nothing to say about an external eye shot."""
-    gate_result = await _run_engine(modality_gate.check, tmp_path, "external_eye")
+    await _require_modality(tmp_path, "external_eye")
+
+
+_MODALITY_REJECTIONS = {
+    "fundus": (
+        "Ảnh không giống ảnh chụp đáy mắt (fundus) -- có vẻ giống: {predicted}. "
+        "Vui lòng dùng ảnh chụp bởi máy fundus chuyên dụng."
+    ),
+    "external_eye": (
+        "Ảnh không giống ảnh mắt ngoài (external eye) -- có vẻ giống: {predicted}. "
+        "Vui lòng dùng ảnh chụp cận mắt bằng máy ảnh thường."
+    ),
+}
+
+
+async def _require_modality(tmp_path: Path, expected: Literal["fundus", "external_eye"]) -> None:
+    """CLIP modality gate: 422 when the photo isn't the expected kind. A
+    missing gate engine is a 503 (via _engine), never a silent skip -- the
+    gate is what keeps selfies out of the disease models."""
+    gate_result = await _run_engine(_engine("modality_gate").check, tmp_path, expected)
     if not gate_result["passed"]:
-        raise HTTPException(
-            422,
-            f"Ảnh không giống ảnh mắt ngoài (external eye) -- có vẻ giống: "
-            f"{gate_result['predicted']}. Vui lòng dùng ảnh chụp cận mắt bằng máy ảnh thường.",
-        )
+        raise HTTPException(422, _MODALITY_REJECTIONS[expected].format(predicted=gate_result["predicted"]))
 
 
 # --- LLM (inference/llm/explain.py) -------------------------------------------
@@ -395,7 +475,7 @@ async def _run_llm(fn: Callable[..., dict], *args: Any) -> dict:
         raise HTTPException(502, f"Không gọi được dịch vụ LLM: {e}")
 
 
-@app.post("/llm/dr-report", response_model=LlmReportResponse)
+@api.post("/llm/dr-report", response_model=LlmReportResponse)
 async def llm_dr_report(body: LlmReportRequest):
     """Plain-language summary of a DR result (numbers only, no image)."""
     if body.grade not in llm.CLINICAL_GUIDANCE:
@@ -403,7 +483,7 @@ async def llm_dr_report(body: LlmReportRequest):
     return LlmReportResponse(**await _run_llm(llm.generate_report, body.grade, body.score, body.backbone_scores))
 
 
-@app.post("/llm/dr-clinical-explanation", response_model=LlmClinicalResponse)
+@api.post("/llm/dr-clinical-explanation", response_model=LlmClinicalResponse)
 async def llm_dr_clinical_explanation(body: LlmClinicalRequest):
     """Doctor-only: describes where the Grad-CAM overlay concentrates. Every
     finding is phrased as a possibility to verify, never a diagnosis."""
@@ -458,7 +538,7 @@ class EncounterDraftResponse(BaseModel):
     cautions: list[str]
 
 
-@app.post("/llm/encounter-draft", response_model=EncounterDraftResponse)
+@api.post("/llm/encounter-draft", response_model=EncounterDraftResponse)
 async def llm_encounter_draft(body: EncounterDraftRequest):
     """Draft diagnosis / conclusion / advice / follow-up for a lượt khám from
     its structured results (inference/llm/conclusion.py). Text only."""
@@ -472,29 +552,31 @@ async def llm_encounter_draft(body: EncounterDraftRequest):
     )
 
 
-@app.post("/predict", response_model=PredictResponse)
+@api.post("/predict", response_model=PredictResponse)
 async def predict(file: UploadFile = File(...), skip_quality: bool = SKIP_QUALITY_QUERY):
+    eng = _engine("dr")
     tmp_path = await _save_upload_to_temp(file)
     try:
         quality = await _check_fundus(tmp_path, skip_quality)
-        result = await _run_engine(engine.predict, tmp_path)
+        result = await _run_engine(eng.predict, tmp_path)
         return PredictResponse(**result, quality=quality)
     finally:
         tmp_path.unlink(missing_ok=True)
 
 
-@app.post("/explain", response_model=ExplainResponse)
+@api.post("/explain", response_model=ExplainResponse)
 async def explain(file: UploadFile = File(...)):
+    eng = _engine("dr")
     tmp_path = await _save_upload_to_temp(file)
     try:
         await _check_fundus(tmp_path, skip_quality=True)
-        result = await _run_engine(engine.explain, tmp_path)
+        result = await _run_engine(eng.explain, tmp_path)
         return ExplainResponse(**result)
     finally:
         tmp_path.unlink(missing_ok=True)
 
 
-@app.post("/quality-check", response_model=QualityResponse)
+@api.post("/quality-check", response_model=QualityResponse)
 async def quality_check(
     file: UploadFile = File(...),
     gate_mode: Literal["fail_open", "fail_closed"] | None = Query(
@@ -511,37 +593,33 @@ async def quality_check(
     fundus endpoint (plans/archetechture.txt "Van de B") -- quality-check
     is itself a fundus-only model, so it sits right behind the same
     outermost gate as predict/explain/multidisease/glaucoma/amd."""
+    eng = _engine("quality")
     tmp_path = await _save_upload_to_temp(file)
     try:
-        gate_result = await _run_engine(modality_gate.check, tmp_path, "fundus")
-        if not gate_result["passed"]:
-            raise HTTPException(
-                422,
-                f"Ảnh không giống ảnh chụp đáy mắt (fundus) -- có vẻ giống: "
-                f"{gate_result['predicted']}. Vui lòng dùng ảnh chụp bởi máy fundus chuyên dụng.",
-            )
-        result = await _run_engine(quality_engine.check, tmp_path, gate_mode)
+        await _require_modality(tmp_path, "fundus")
+        result = await _run_engine(eng.check, tmp_path, gate_mode)
         return QualityResponse(**result)
     finally:
         tmp_path.unlink(missing_ok=True)
 
 
-@app.post("/multidisease-screen", response_model=MultiDiseaseResponse)
+@api.post("/multidisease-screen", response_model=MultiDiseaseResponse)
 async def multidisease_screen(file: UploadFile = File(...), skip_quality: bool = SKIP_QUALITY_QUERY):
     """Standalone endpoint (plans/plan_multidisease.txt section 3.3): a
     separate opt-in feature, not wired into /predict's flow. Always carries
     model_version/is_experimental from config/multidisease/config.json so
     callers can't accidentally drop the experimental-accuracy disclaimer."""
+    eng = _engine("multidisease")
     tmp_path = await _save_upload_to_temp(file)
     try:
         quality = await _check_fundus(tmp_path, skip_quality)
-        result = await _run_engine(multidisease_engine.predict, tmp_path)
+        result = await _run_engine(eng.predict, tmp_path)
         return MultiDiseaseResponse(**result, quality=quality)
     finally:
         tmp_path.unlink(missing_ok=True)
 
 
-@app.post("/glaucoma-screen", response_model=GlaucomaResponse)
+@api.post("/glaucoma-screen", response_model=GlaucomaResponse)
 async def glaucoma_screen(file: UploadFile = File(...), skip_quality: bool = SKIP_QUALITY_QUERY):
     """Standalone endpoint (plans/plan_glaucoma.txt): separate opt-in
     feature, not wired into /predict. Internally auto-crops the optic disc
@@ -549,16 +627,17 @@ async def glaucoma_screen(file: UploadFile = File(...), skip_quality: bool = SKI
     the underlying model was trained on disc-cropped images, not full fundus
     photos -- see inference/models/glaucoma/engine.py docstring. Always carries
     model_version/is_experimental so callers can't drop the disclaimer."""
+    eng = _engine("glaucoma")
     tmp_path = await _save_upload_to_temp(file)
     try:
         quality = await _check_fundus(tmp_path, skip_quality)
-        result = await _run_engine(glaucoma_engine.predict, tmp_path)
+        result = await _run_engine(eng.predict, tmp_path)
         return GlaucomaResponse(**result, quality=quality)
     finally:
         tmp_path.unlink(missing_ok=True)
 
 
-@app.post("/amd-screen", response_model=AmdResponse)
+@api.post("/amd-screen", response_model=AmdResponse)
 async def amd_screen(file: UploadFile = File(...), skip_quality: bool = SKIP_QUALITY_QUERY):
     """Standalone endpoint (plans/plan_AMD.txt): separate opt-in feature,
     not wired into /predict. Internally applies gamma correction + CLAHE
@@ -567,16 +646,17 @@ async def amd_screen(file: UploadFile = File(...), skip_quality: bool = SKIP_QUA
     config.json's "notes" documents overfitting signs found in the training
     log; deployed anyway per explicit user decision. Always carries
     model_version/is_experimental so callers can't drop the disclaimer."""
+    eng = _engine("amd")
     tmp_path = await _save_upload_to_temp(file)
     try:
         quality = await _check_fundus(tmp_path, skip_quality)
-        result = await _run_engine(amd_engine.predict, tmp_path)
+        result = await _run_engine(eng.predict, tmp_path)
         return AmdResponse(**result, quality=quality)
     finally:
         tmp_path.unlink(missing_ok=True)
 
 
-@app.post("/cataract-crop-preview", response_model=CataractCropPreviewResponse)
+@api.post("/cataract-crop-preview", response_model=CataractCropPreviewResponse)
 async def cataract_crop_preview(file: UploadFile = File(...)):
     """First half of the confirm-before-classify flow (plans/
     archetechture.txt): runs the same CLIP modality gate as /cataract-screen,
@@ -585,16 +665,17 @@ async def cataract_crop_preview(file: UploadFile = File(...)):
     confirm or retake BEFORE any prediction happens, since the crop was
     previously an invisible internal step (see cataract_engine.py's
     detect_crop() docstring)."""
+    eng = _engine("cataract")
     tmp_path = await _save_upload_to_temp(file)
     try:
         await _check_external_eye(tmp_path)
-        result = await _run_engine(cataract_engine.detect_crop, tmp_path)
+        result = await _run_engine(eng.detect_crop, tmp_path)
         return CataractCropPreviewResponse(**result)
     finally:
         tmp_path.unlink(missing_ok=True)
 
 
-@app.post("/cataract-screen", response_model=CataractResponse)
+@api.post("/cataract-screen", response_model=CataractResponse)
 async def cataract_screen(
     file: UploadFile = File(...),
     already_cropped: bool = Query(
@@ -629,14 +710,70 @@ async def cataract_screen(
     even a pre-cropped image goes through it, so a client that calls this
     directly (skipping /cataract-crop-preview) can't bypass the gate by
     passing already_cropped=true."""
+    eng = _engine("cataract")
     tmp_path = await _save_upload_to_temp(file)
     try:
         await _check_external_eye(tmp_path)
         if already_cropped:
             label_side = side if side in ("image_left", "image_right") else "whole"
-            result = await _run_engine(cataract_engine.predict_precropped, tmp_path, eye_crop_applied, label_side)
+            result = await _run_engine(eng.predict_precropped, tmp_path, eye_crop_applied, label_side)
         else:
-            result = await _run_engine(cataract_engine.predict, tmp_path, "both" if side == "whole" else side)
+            result = await _run_engine(eng.predict, tmp_path, "both" if side == "whole" else side)
         return CataractResponse(**result)
     finally:
         tmp_path.unlink(missing_ok=True)
+
+
+# --- Probes / metadata ----------------------------------------------------------
+
+
+@app.get("/health")
+async def health():
+    """Liveness: the process is up and serving HTTP (models may still be loading)."""
+    return {"status": "ok"}
+
+
+@app.get("/ready")
+async def ready():
+    """Readiness: 200 once startup finished AND every enabled engine loaded;
+    503 while loading or when one failed (details go to the log only)."""
+    missing = [n for n in settings.ENABLED_ENGINES if n not in engines]
+    body = {
+        "ready": _started_at is not None and not missing,
+        "loaded": sorted(engines),
+        "failed": sorted(engine_errors),
+        "disabled": sorted(set(settings.ENGINE_NAMES) - set(settings.ENABLED_ENGINES)),
+    }
+    return JSONResponse(body, status_code=200 if body["ready"] else 503)
+
+
+def _task_info(cfg: dict, version: str | None = None) -> dict:
+    return {
+        "version": version or cfg.get("trained_on", "unknown"),
+        "backbone": cfg.get("backbone"),
+        "is_experimental": cfg.get("is_experimental", False),
+    }
+
+
+@api.get("/version")
+async def version():
+    """Which model version each task serves -- for audit trails on the web side."""
+    return {
+        "service": app.version,
+        "started_at": _started_at,
+        "models": {
+            "dr": {
+                "version": MODEL_CONFIG.get("version", "unknown"),
+                "backbones": MODEL_CONFIG.get("backbones"),
+                "is_experimental": False,
+            },
+            "multidisease": _task_info(MULTIDISEASE_CONFIG),
+            "glaucoma": _task_info(GLAUCOMA_CONFIG),
+            "amd": _task_info(AMD_CONFIG),
+            "cataract": _task_info(CATARACT_CONFIG),
+        },
+        "loaded": sorted(engines),
+    }
+
+
+app.include_router(api)

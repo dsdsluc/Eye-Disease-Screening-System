@@ -1,6 +1,15 @@
 import "server-only";
 
 const INFERENCE_URL = process.env.INFERENCE_URL ?? "http://127.0.0.1:8000";
+// Shared secret with the inference service (its INFERENCE_API_KEY). Unset on
+// both sides = auth disabled (local dev only).
+const INFERENCE_API_KEY = process.env.INFERENCE_API_KEY;
+
+function inferenceFetch(input: string | URL, init: RequestInit): Promise<Response> {
+  const headers = new Headers(init.headers);
+  if (INFERENCE_API_KEY) headers.set("X-API-Key", INFERENCE_API_KEY);
+  return fetch(input, { ...init, headers });
+}
 
 export type PredictResult = {
   grade: number;
@@ -139,7 +148,7 @@ async function throwInferenceError(res: Response): Promise<never> {
 }
 
 export async function predictImage(buffer: Buffer, filename: string, opts?: FundusCallOptions): Promise<PredictResult> {
-  const res = await fetch(fundusUrl("/predict", opts), {
+  const res = await inferenceFetch(fundusUrl("/predict", opts), {
     method: "POST",
     body: toFormData(buffer, filename),
   });
@@ -148,7 +157,7 @@ export async function predictImage(buffer: Buffer, filename: string, opts?: Fund
 }
 
 export async function explainImage(buffer: Buffer, filename: string): Promise<ExplainResult> {
-  const res = await fetch(`${INFERENCE_URL}/explain`, {
+  const res = await inferenceFetch(`${INFERENCE_URL}/explain`, {
     method: "POST",
     body: toFormData(buffer, filename),
   });
@@ -160,7 +169,7 @@ export async function explainImage(buffer: Buffer, filename: string): Promise<Ex
 // caller (route.ts) decides whether/how to surface the warning. See
 // inference/gates/quality/engine.py and plans/archetechture.txt section 10.
 export async function checkImageQuality(buffer: Buffer, filename: string): Promise<QualityResult> {
-  const res = await fetch(`${INFERENCE_URL}/quality-check?gate_mode=fail_open`, {
+  const res = await inferenceFetch(`${INFERENCE_URL}/quality-check?gate_mode=fail_open`, {
     method: "POST",
     body: toFormData(buffer, filename),
   });
@@ -176,7 +185,7 @@ export async function screenMultiDisease(
   filename: string,
   opts?: FundusCallOptions
 ): Promise<MultiDiseaseServerResult> {
-  const res = await fetch(fundusUrl("/multidisease-screen", opts), {
+  const res = await inferenceFetch(fundusUrl("/multidisease-screen", opts), {
     method: "POST",
     body: toFormData(buffer, filename),
   });
@@ -190,7 +199,7 @@ export async function screenMultiDisease(
 // auto-crops the optic disc before classifying -- see inference/
 // glaucoma_engine.py; callers here never see that step, just the result.
 export async function screenGlaucoma(buffer: Buffer, filename: string, opts?: FundusCallOptions): Promise<GlaucomaServerResult> {
-  const res = await fetch(fundusUrl("/glaucoma-screen", opts), {
+  const res = await inferenceFetch(fundusUrl("/glaucoma-screen", opts), {
     method: "POST",
     body: toFormData(buffer, filename),
   });
@@ -228,7 +237,7 @@ export async function screenCataract(
   } else if (opts?.side) {
     url.searchParams.set("side", opts.side);
   }
-  const res = await fetch(url, {
+  const res = await inferenceFetch(url, {
     method: "POST",
     body: toFormData(buffer, filename),
   });
@@ -249,7 +258,7 @@ export async function screenCataract(
 // enhanced) runs unconditionally inside the classify call itself, nothing
 // for this client to see or forward first.
 export async function screenAmd(buffer: Buffer, filename: string, opts?: FundusCallOptions): Promise<AmdServerResult> {
-  const res = await fetch(fundusUrl("/amd-screen", opts), {
+  const res = await inferenceFetch(fundusUrl("/amd-screen", opts), {
     method: "POST",
     body: toFormData(buffer, filename),
   });
@@ -265,7 +274,7 @@ export async function previewCataractCrop(
   buffer: Buffer,
   filename: string
 ): Promise<CataractCropPreviewServerResult> {
-  const res = await fetch(`${INFERENCE_URL}/cataract-crop-preview`, {
+  const res = await inferenceFetch(`${INFERENCE_URL}/cataract-crop-preview`, {
     method: "POST",
     body: toFormData(buffer, filename),
   });
@@ -287,7 +296,7 @@ export type LlmDrReport = {
 };
 
 export async function llmDrReport(input: { grade: number; score: number; backbone_scores: Record<string, number> }): Promise<LlmDrReport> {
-  const res = await fetch(`${INFERENCE_URL}/llm/dr-report`, {
+  const res = await inferenceFetch(`${INFERENCE_URL}/llm/dr-report`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -305,7 +314,7 @@ export async function llmDrClinicalExplanation(input: {
   backbone_scores: Record<string, number>;
   heatmap_data_uri: string;
 }): Promise<LlmDrClinicalExplanation> {
-  const res = await fetch(`${INFERENCE_URL}/llm/dr-clinical-explanation`, {
+  const res = await inferenceFetch(`${INFERENCE_URL}/llm/dr-clinical-explanation`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -330,7 +339,7 @@ export async function llmEncounterDraft(input: {
   clinical: Record<string, string | number | null>;
   findings: { service: string; eye: string; result: string; source: "doctor" | "ai"; quality: string | null }[];
 }): Promise<LlmEncounterDraft> {
-  const res = await fetch(`${INFERENCE_URL}/llm/encounter-draft`, {
+  const res = await inferenceFetch(`${INFERENCE_URL}/llm/encounter-draft`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
