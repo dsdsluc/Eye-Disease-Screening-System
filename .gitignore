@@ -21,7 +21,9 @@ coverage/
 next-env.d.ts
 
 # Large ML artifacts (store externally or with Git LFS)
-models/
+# Weights at the repo root only -- an unanchored `models/` also matched
+# inference/models/ (the engine code), which kept it out of git.
+/models/
 *.pth
 *.pkl
 *.pt

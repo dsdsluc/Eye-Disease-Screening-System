@@ -42,7 +42,13 @@ import {
   type EncounterService,
   type ImageSlot,
 } from "@/lib/doctor/encounter";
-import { runEncounterAnalysis, updateEncounter, uploadEncounterImage, type AmdLabel } from "@/lib/doctor/client";
+import {
+  runEncounterAnalysis,
+  runEncounterAnalysisBatch,
+  updateEncounter,
+  uploadEncounterImage,
+  type AmdLabel,
+} from "@/lib/doctor/client";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/common/form/form-message";
@@ -590,6 +596,28 @@ function ImageSlotTile({
 
 type JobState = "waiting" | "running" | "done" | "error";
 
+/** Job indices grouped into run units: all fundus-photo jobs of the same
+ * photo together, everything else alone. Keeps the jobs' original order. */
+function groupJobsByPhoto(jobs: { service: EncounterService; image: ImageData }[]): number[][] {
+  const units: number[][] = [];
+  const byPhoto = new Map<string, number[]>();
+  jobs.forEach((job, i) => {
+    if (SERVICE_INFO[job.service].image !== "fundus") {
+      units.push([i]);
+      return;
+    }
+    const unit = byPhoto.get(job.image.id);
+    if (unit) {
+      unit.push(i);
+    } else {
+      const fresh = [i];
+      byPhoto.set(job.image.id, fresh);
+      units.push(fresh);
+    }
+  });
+  return units;
+}
+
 function AnalysisDialog({
   encounterId,
   jobs,
@@ -602,23 +630,42 @@ function AnalysisDialog({
   const [states, setStates] = useState<{ state: JobState; error?: string }[]>(() => jobs.map(() => ({ state: "waiting" })));
   const started = useRef(false);
 
-  // Start once (two jobs at a time). The ref guards StrictMode's double
-  // effect run.
+  // Start once (two units at a time). The ref guards StrictMode's double
+  // effect run. A unit = every fundus job of ONE photo (sent as a single
+  // batch request: the inference service screens the photo once for all of
+  // them) or one job on its own (cataract, or a photo with one service).
+  // The list still shows -- and ticks off -- each job separately.
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    const units = groupJobsByPhoto(jobs);
     let next = 0;
-    const set = (i: number, s: { state: JobState; error?: string }) =>
-      setStates((cur) => cur.map((x, j) => (j === i ? s : x)));
+    const setMany = (indices: number[], s: (i: number) => { state: JobState; error?: string }) =>
+      setStates((cur) => cur.map((x, j) => (indices.includes(j) ? s(j) : x)));
+    const message = (e: unknown) => (e instanceof Error ? e.message : "Lỗi");
     const worker = async () => {
-      while (next < jobs.length) {
-        const i = next++;
-        set(i, { state: "running" });
+      while (next < units.length) {
+        const unit = units[next++];
+        setMany(unit, () => ({ state: "running" }));
         try {
-          await runEncounterAnalysis(encounterId, jobs[i].service, jobs[i].image.id);
-          set(i, { state: "done" });
+          if (unit.length === 1) {
+            const job = jobs[unit[0]];
+            await runEncounterAnalysis(encounterId, job.service, job.image.id);
+            setMany(unit, () => ({ state: "done" }));
+          } else {
+            const outcomes = await runEncounterAnalysisBatch(
+              encounterId,
+              unit.map((i) => jobs[i].service),
+              jobs[unit[0]].image.id
+            );
+            setMany(unit, (i) => {
+              const o = outcomes.find((x) => x.service === jobs[i].service);
+              if (!o) return { state: "error", error: "Không có kết quả." };
+              return o.ok ? { state: "done" } : { state: "error", error: o.error };
+            });
+          }
         } catch (e) {
-          set(i, { state: "error", error: e instanceof Error ? e.message : "Lỗi" });
+          setMany(unit, () => ({ state: "error", error: message(e) }));
         }
       }
     };
