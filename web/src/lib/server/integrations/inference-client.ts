@@ -49,7 +49,7 @@ export type QualityResult = {
   blocked: boolean;
 };
 
-// Snake_case, matching inference/main.py's MultiDiseaseResponse (pydantic)
+// Snake_case, matching inference/schemas/screening.py's MultiDiseaseResponse (pydantic)
 // verbatim -- the API route maps this to the app's usual camelCase before
 // it reaches the browser.
 export type MultiDiseaseServerResult = {
@@ -62,7 +62,7 @@ export type MultiDiseaseServerResult = {
   quality?: QualityInfo | null;
 };
 
-// Snake_case, matching inference/main.py's GlaucomaResponse (pydantic)
+// Snake_case, matching inference/schemas/screening.py's GlaucomaResponse (pydantic)
 // verbatim -- same convention as MultiDiseaseServerResult above.
 export type GlaucomaServerResult = {
   label: string;
@@ -73,7 +73,7 @@ export type GlaucomaServerResult = {
   quality?: QualityInfo | null;
 };
 
-// Snake_case, matching inference/main.py's CataractResponse (pydantic)
+// Snake_case, matching inference/schemas/screening.py's CataractResponse (pydantic)
 // verbatim -- same convention as GlaucomaServerResult above.
 /** Position of a classified region IN THE PHOTO (not the anatomical eye --
  * a mirrored selfie swaps them); "whole" = no face found, full image. */
@@ -93,7 +93,7 @@ export type CataractServerResult = CataractEyeServerResult & {
   results: CataractEyeServerResult[];
 };
 
-// Snake_case, matching inference/main.py's CataractCropPreviewResponse.
+// Snake_case, matching inference/schemas/screening.py's CataractCropPreviewResponse.
 export type CataractCropPreviewServerResult = {
   cropped_png: string;
   eye_crop_applied: boolean;
@@ -101,7 +101,7 @@ export type CataractCropPreviewServerResult = {
   crops: { side: CataractSide; cropped_png: string }[];
 };
 
-// Snake_case, matching inference/main.py's AmdResponse (pydantic) verbatim
+// Snake_case, matching inference/schemas/screening.py's AmdResponse (pydantic) verbatim
 // -- same convention as GlaucomaServerResult/CataractServerResult above.
 export type AmdServerResult = {
   label: string;
@@ -127,7 +127,7 @@ function toFormData(buffer: Buffer, filename: string): FormData {
 // already parsed `detail` for their own 422s (the CLIP eye-vs-fundus gate);
 // this is that same fix, generalized to every endpoint here instead of
 // living as one-off duplicated logic on two of the seven.
-// _check_fundus's quality-gate rejection (inference/main.py) appends its raw
+// The old quality-gate rejection (inference/runtime/gates.py) appends its raw
 // probs dict to the message ("Ảnh không đạt chất lượng để phân tích
 // (label=reject, probs={'good': 0.01, 'usable': 0.09, 'reject': 0.88}).") --
 // useful in a server log, not to a patient deciding what to do next. Swap
@@ -215,7 +215,7 @@ export async function screenGlaucoma(buffer: Buffer, filename: string, opts?: Fu
 // `precropped` is set when `buffer` is EXACTLY the crop image
 // previewCataractCrop() below returned and the user already confirmed it
 // (components/cataract/cataract-crop-confirm.tsx) -- forwarded as
-// inference/main.py's already_cropped/eye_crop_applied query params so
+// inference/routers/screening.py's already_cropped/eye_crop_applied query params so
 // /cataract-screen classifies it as-is instead of re-running YuNet on an
 // image that was already cropped and approved once (see cataract_engine.py's
 // predict_precropped() docstring for why running detection twice is risky).

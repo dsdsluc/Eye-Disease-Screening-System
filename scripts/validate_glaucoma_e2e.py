@@ -5,7 +5,7 @@ number published so far (89.8% val_accuracy, 87.3% val_f1, in config/
 glaucoma/config.json) was measured on ACRIMA/ORIGA/RIM-ONE, which are all
 pre-cropped tight around the optic disc (plans/plan_glaucoma.txt section 1).
 This script calls GlaucomaEngine.predict() UNCHANGED (the same code path
-inference/main.py's /glaucoma-screen endpoint uses) on full 45-degree
+inference/routers/screening.py's /glaucoma-screen endpoint uses) on full 45-degree
 fundus photos, so the auto-crop step (fundus_image_toolbox optic disc
 localization + od_crop_fraction) actually runs for real, the same as it
 would for an actual user upload.

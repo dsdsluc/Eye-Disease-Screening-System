@@ -1,0 +1,5 @@
+# Test-only dependencies (the suite uses fake engines: no GPU or weights needed).
+#   pip install -r requirements-dev.txt
+#   pytest
+pytest>=8,<9  # 9.2.0 crashes at session start (NodeId._str_cache)
+httpx

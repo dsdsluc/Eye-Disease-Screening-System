@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-// Mirrors inference/main.py's MAX_UPLOAD_BYTES (plans/archetechture.txt
+// Mirrors inference/runtime/uploads.py's MAX_UPLOAD_BYTES (plans/archetechture.txt
 // audit finding #3, 2026-09-04/06) -- kept in sync by hand since web/ and
 // inference/ are separate processes/languages with nothing shared between
 // them. 20MB comfortably covers real photos (the largest sample image in

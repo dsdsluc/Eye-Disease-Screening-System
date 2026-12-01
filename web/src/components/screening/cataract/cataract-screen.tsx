@@ -213,7 +213,7 @@ export function CataractScreen({ embedded = false }: { embedded?: boolean }) {
   }, []);
 
   // First half: CLIP modality gate + YuNet crop only, no classification yet
-  // -- see inference/main.py's /cataract-crop-preview. Reuses the same
+  // -- see inference/routers/screening.py's /cataract-crop-preview. Reuses the same
   // dialog's "uploading" phase since this IS a brief upload+detect step; it
   // never advances to "processing" (no fake sub-narrative needed for
   // something this quick) and closes back to idle once the crop is ready
