@@ -364,6 +364,27 @@ export async function runEncounterAnalysis(id: string, service: EncounterService
   await parseOrThrow(res, "Không thể phân tích ảnh.");
 }
 
+export type EncounterAnalysisOutcome =
+  | { service: EncounterService; ok: true; resultId: string }
+  | { service: EncounterService; ok: false; error: string };
+
+/** Several fundus services on one photo in a single request (one inference
+ * /screen call). Throws only when the photo couldn't be analysed at all;
+ * a service that failed on its own comes back as ok:false. */
+export async function runEncounterAnalysisBatch(
+  id: string,
+  services: EncounterService[],
+  imageId: string
+): Promise<EncounterAnalysisOutcome[]> {
+  const res = await fetch(`/api/doctor/encounters/${id}/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ services, imageId }),
+  });
+  const data = await parseOrThrow<{ outcomes: EncounterAnalysisOutcome[] }>(res, "Không thể phân tích ảnh.");
+  return data.outcomes;
+}
+
 export type DoctorProfile = {
   id: string;
   fullName: string;
