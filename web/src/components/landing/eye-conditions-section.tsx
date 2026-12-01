@@ -1,61 +1,99 @@
 "use client";
 
-import Link from "next/link";
+import type { ReactNode } from "react";
 import { motion } from "motion/react";
-import { ArrowRight, Eye, ScanFace } from "lucide-react";
+import { Eye, Focus, Glasses, HeartPulse, ScanFace, type LucideIcon } from "lucide-react";
 
-// Same source copy DiseaseInfoDialog shows post-screen (components/
-// multidisease/disease-explanations.ts) -- condensed to the one line that
-// carries the point, not reworded, so a visitor who reads this here and
-// later opens "Có thể bạn chưa biết" on a real result sees the same claim
-// twice, not two versions of it. Cataract used to be one of these four --
-// moved out into its own featured card below once /cataract became a real,
-// fully working standalone screening page, the same promotion glaucoma got
-// before it.
-const OTHER_CONDITIONS = [
+import { FeatureCard } from "@/components/landing/feature-card";
+import { cn } from "@/lib/utils";
+
+type Condition = {
+  label: string;
+  status: string;
+  icon: LucideIcon;
+  /** Accent for the icon disc, status line and link -- each condition's own
+   * color elsewhere in the app (teal-deep for glaucoma, sev-* for the rest). */
+  color: string;
+  body: ReactNode;
+  href: string;
+  cta: string;
+  /** Top row (2 wide cards) vs. bottom row (3 narrower ones) of the bento. */
+  featured?: boolean;
+};
+
+// Body copy condensed from the same source DiseaseInfoDialog shows post-screen
+// (components/multidisease/disease-explanations.ts), trimmed to ~2 lines each
+// so every card in the grid ends up the same height.
+const CONDITIONS: Condition[] = [
+  {
+    label: "Tăng nhãn áp (Glaucoma)",
+    status: "Sàng lọc chuyên biệt",
+    icon: Eye,
+    color: "var(--color-teal-deep)",
+    body: (
+      <>
+        Áp lực trong mắt tăng cao làm tổn thương dây thần kinh thị giác — thường{" "}
+        <strong className="font-medium text-foreground">diễn tiến âm thầm</strong>, chỉ lộ rõ khi đã muộn.
+      </>
+    ),
+    href: "/glaucoma",
+    cta: "Sàng lọc ngay",
+    featured: true,
+  },
+  {
+    label: "Đục thủy tinh thể (Cataract)",
+    status: "Chuyên biệt · ảnh cận mắt",
+    icon: ScanFace,
+    color: "var(--color-sev-1)",
+    body: (
+      <>
+        Thủy tinh thể mờ đục dần theo tuổi tác. Nhận diện qua ảnh chụp cận mắt,{" "}
+        <strong className="font-medium text-foreground">không phải ảnh đáy mắt</strong>.
+      </>
+    ),
+    href: "/cataract",
+    cta: "Sàng lọc ngay",
+    featured: true,
+  },
   {
     label: "Thoái hóa điểm vàng",
+    status: "Thử nghiệm",
+    icon: Focus,
     color: "var(--color-sev-3)",
-    body: "Vùng điểm vàng — trung tâm võng mạc, chịu trách nhiệm nhìn chi tiết — bị thoái hóa dần.",
+    body: "Vùng trung tâm võng mạc, nơi giúp nhìn chi tiết, bị thoái hóa dần theo tuổi.",
+    href: "/amd",
+    cta: "Sàng lọc ngay",
   },
   {
     label: "Võng mạc do tăng huyết áp",
+    status: "Qua sàng lọc đa bệnh",
+    icon: HeartPulse,
     color: "var(--color-sev-4)",
     body: "Huyết áp cao kéo dài có thể làm hẹp và tổn thương mạch máu võng mạc.",
+    href: "/multidisease?focus=hypertension",
+    cta: "Sàng lọc đa bệnh",
   },
   {
     label: "Cận thị bệnh lý",
-    color: "var(--color-sev-1)",
+    status: "Qua sàng lọc đa bệnh",
+    icon: Glasses,
+    color: "var(--color-sev-2)",
     body: "Trục nhãn cầu dài quá mức khiến ảnh hội tụ trước võng mạc, gây nhìn xa mờ.",
+    href: "/multidisease?focus=myopia",
+    cta: "Sàng lọc đa bệnh",
   },
-] as const;
+];
 
-/** "Bệnh về mắt" -- sits right after the hero (id="nhan-dien"), before
- * ServicesSection: the hero already promises several AI screening services,
- * so before pitching those as services, this section motivates WHY a second
- * disease matters, glaucoma especially -- it's the one condition in this
- * app's own copy (disease-explanations.ts) whose defining trait is that it
- * "diễn tiến âm thầm" (progresses silently), which is exactly the case for
- * screening to catch early. Same card language as ServicesSection right
- * after it (glossy/bubble on card/80 + backdrop-blur, condensed-caps status
- * row, teal-deep eyebrow) so the two sections read as one family, not two
- * different design passes.
- *
- * Glaucoma and cataract each get their own full-width featured card (their
- * own colors everywhere else this app shows them -- teal-deep and sev-1)
- * and the only working links here: straight to /glaucoma and /cataract, the
- * standalone specialist models' own screening pages, not the multidisease
- * flow either used to only be reachable through -- not "sắp ra mắt"
- * placeholders either, since both pages are fully working (cataract's the
- * newer promotion: real backend, real persistence, its own confirm-crop
- * flow). Cataract's card also has to say the one thing that makes it
- * different from every other card on this whole page: it wants a close-up
- * face/eye photo, not a fundus photo. The remaining conditions stay plain
- * and non-clickable -- context for why multi-disease screening matters, not
- * a queue of features each needing their own status (AMD has a real backend
- * too now, same as glaucoma/cataract, but stays a plain card here rather
- * than a third featured slot -- this section was never meant to grow a
- * featured card per screening feature). */
+/** "Bệnh về mắt" -- sits right after the hero, before ServicesSection, to
+ * motivate why screening for more than DR matters. All five conditions use
+ * ONE card anatomy (icon disc + status line, title, ~2-line body, link pinned
+ * to the bottom) and only differ in width: a bento on a 6-column grid, the
+ * two specialist screens (glaucoma, cataract) spanning 3 columns on top, the
+ * other three spanning 2 below. Every card links somewhere real: glaucoma/
+ * cataract/AMD to their own screening pages (AMD flagged "Thử nghiệm" -- its
+ * model is the least validated in the system, see config/amd/config.json),
+ * hypertension/myopia to the multi-disease screen, which is the only model
+ * that covers them. */
 export function EyeConditionsSection() {
   return (
     <section id="benh-ve-mat" className="relative mx-auto max-w-6xl px-6 pt-24 pb-8 sm:px-10">
@@ -73,107 +111,37 @@ export function EyeConditionsSection() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-80px" }}
         transition={{ duration: 0.5, delay: 0.05 }}
-        className="max-w-2xl text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
+        className="text-2xl leading-snug font-semibold tracking-tight text-foreground sm:text-3xl"
       >
         Nhiều bệnh mắt tiến triển âm thầm, không chỉ võng mạc tiểu đường.
       </motion.h2>
-      <motion.p
-        initial={{ opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-80px" }}
-        transition={{ duration: 0.5, delay: 0.1 }}
-        className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground"
-      >
-        Từ cùng một ảnh chụp đáy mắt, Sàng lọc đa bệnh có thể gợi ý dấu hiệu của những bệnh lý dưới đây — sớm hơn là chờ
-        đến khi có triệu chứng.
-      </motion.p>
 
-      <div className="mt-10 flex flex-col gap-5">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.5 }}
-        >
-          <Link
-            href="/glaucoma"
-            className="glossy shadow-bubble group flex flex-col gap-5 rounded-3xl border border-teal-deep/25 bg-linear-to-br from-teal/10 via-card to-card px-7 py-7 backdrop-blur-xl transition-shadow hover:shadow-xl hover:shadow-black/10 sm:flex-row sm:items-center sm:justify-between sm:px-8"
+      <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-6">
+        {CONDITIONS.map((condition, i) => (
+          <motion.div
+            key={condition.label}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.5, delay: 0.06 * i }}
+            className={cn(
+              condition.featured ? "lg:col-span-3" : "lg:col-span-2",
+              // 2-column (sm/md) layout leaves the 5th card alone on its row --
+              // let it span the full width there instead of a lone half card.
+              i === CONDITIONS.length - 1 && "sm:col-span-2"
+            )}
           >
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-teal-deep" />
-                <span className="font-condensed text-[10px] uppercase tracking-wider text-teal-deep">
-                  Sàng lọc chuyên biệt
-                </span>
-              </div>
-              <h3 className="mt-3 flex items-center gap-2 text-xl font-semibold text-foreground">
-                <Eye className="h-4 w-4 shrink-0 text-teal-deep" strokeWidth={1.75} />
-                Tăng nhãn áp (Glaucoma)
-              </h3>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                Áp lực trong mắt tăng cao, có thể làm tổn thương dây thần kinh thị giác theo thời gian — thường{" "}
-                <strong className="font-medium text-foreground">diễn tiến âm thầm</strong>, và mất thị lực ngoại vi
-                thường chỉ xuất hiện khi đã ở giai đoạn muộn.
-              </p>
-            </div>
-            <span className="flex shrink-0 items-center gap-1.5 self-start rounded-full border border-teal-deep/30 bg-card px-4 py-2 text-sm font-medium text-teal-deep transition-transform group-hover:translate-x-0.5 sm:self-center">
-              Sàng lọc ngay
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </span>
-          </Link>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.5, delay: 0.05 }}
-        >
-          <Link
-            href="/cataract"
-            className="glossy shadow-bubble group flex flex-col gap-5 rounded-3xl border border-sev-1/25 bg-linear-to-br from-sev-1/10 via-card to-card px-7 py-7 backdrop-blur-xl transition-shadow hover:shadow-xl hover:shadow-black/10 sm:flex-row sm:items-center sm:justify-between sm:px-8"
-          >
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sev-1" />
-                <span className="font-condensed text-[10px] uppercase tracking-wider text-sev-1">
-                  Sàng lọc chuyên biệt · ảnh cận mặt/mắt
-                </span>
-              </div>
-              <h3 className="mt-3 flex items-center gap-2 text-xl font-semibold text-foreground">
-                <ScanFace className="h-4 w-4 shrink-0 text-sev-1" strokeWidth={1.75} />
-                Đục thủy tinh thể (Cataract)
-              </h3>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                Thủy tinh thể mờ đục dần theo tuổi tác — tiến triển chậm nên dễ bị bỏ qua ở giai đoạn đầu. Mô hình
-                chuyên biệt nhận diện qua ảnh chụp cận mặt/mắt,{" "}
-                <strong className="font-medium text-foreground">không phải ảnh đáy mắt</strong> như các sàng lọc
-                còn lại.
-              </p>
-            </div>
-            <span className="flex shrink-0 items-center gap-1.5 self-start rounded-full border border-sev-1/30 bg-card px-4 py-2 text-sm font-medium text-sev-1 transition-transform group-hover:translate-x-0.5 sm:self-center">
-              Sàng lọc ngay
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </span>
-          </Link>
-        </motion.div>
-
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {OTHER_CONDITIONS.map((condition, i) => (
-            <motion.div
-              key={condition.label}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.5, delay: 0.08 * (i + 1) }}
-              className="rounded-3xl border border-border/60 bg-card/80 px-6 py-6 backdrop-blur-xl"
-            >
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: condition.color }} />
-              <h3 className="mt-3 text-base font-semibold text-foreground">{condition.label}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{condition.body}</p>
-            </motion.div>
-          ))}
-        </div>
+            <FeatureCard
+              icon={condition.icon}
+              color={condition.color}
+              status={condition.status}
+              title={condition.label}
+              body={condition.body}
+              href={condition.href}
+              cta={condition.cta}
+            />
+          </motion.div>
+        ))}
       </div>
     </section>
   );

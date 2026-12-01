@@ -40,3 +40,6 @@ Thumbs.db
 # Preserved metadata from the former nested web repository
 web/.git.backup/
 
+
+# Downloaded validation datasets (re-download with scripts/validate_glaucoma_e2e.py)
+data/glaucoma_validation_raw/

@@ -7,18 +7,17 @@ import { motion } from "motion/react";
 import { ArrowRight, Mail, ShieldCheck, User } from "lucide-react";
 
 import { AuthShell } from "@/components/auth/auth-shell";
-import { IconTextField } from "@/components/icon-text-field";
-import { PasswordField } from "@/components/password-field";
-import { FormMessage } from "@/components/form-message";
+import { IconTextField } from "@/components/common/form/icon-text-field";
+import { PasswordField } from "@/components/common/form/password-field";
+import { FormMessage } from "@/components/common/form/form-message";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/lib/auth-context";
+import { useAuth } from "@/lib/auth/auth-context";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 18 },
   show: { opacity: 1, y: 0 },
 };
 
-const TRUST_PILLS = ["Không lưu trữ công khai", "Chỉ bạn mới xem được kết quả", "Mã hoá đầu-cuối"];
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -40,7 +39,7 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       await register(email, fullName, password);
-      router.push("/history");
+      router.push("/patient");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Đăng ký thất bại.");
       setSubmitting(false);
@@ -49,10 +48,8 @@ export default function RegisterPage() {
 
   return (
     <AuthShell
-      eyebrow="Fundas · Sổ khám bệnh cá nhân"
-      title="Tạo tài khoản, bắt đầu theo dõi đôi mắt của bạn."
-      description="Mỗi lần sàng lọc sẽ được lưu lại thành một cuốn sổ khám bệnh thu nhỏ, giúp bạn thấy rõ diễn tiến qua từng lần chụp."
-      trustPills={TRUST_PILLS}
+      title="Bắt đầu sổ khám cho đôi mắt."
+      description="Lưu mỗi lần sàng lọc để thấy rõ tiến triển theo thời gian."
     >
       <motion.div
         initial="hidden"

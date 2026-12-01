@@ -11,16 +11,12 @@ import { AuthBrandPanel } from "@/components/auth/auth-brand-panel";
  * own form as `children` -- everything else was byte-for-byte identical
  * between the two pages. */
 export function AuthShell({
-  eyebrow,
   title,
   description,
-  trustPills,
   children,
 }: {
-  eyebrow: string;
   title: string;
   description: string;
-  trustPills: string[];
   children: React.ReactNode;
 }) {
   return (
@@ -41,7 +37,7 @@ export function AuthShell({
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
           className="relative grid w-full max-w-6xl overflow-hidden rounded-[2rem] border border-border/60 bg-linear-to-br from-secondary/70 via-background to-background sm:rounded-[2.75rem] lg:grid-cols-[1.05fr_1fr]"
         >
-          <AuthBrandPanel eyebrow={eyebrow} title={title} description={description} trustPills={trustPills} />
+          <AuthBrandPanel title={title} description={description} />
 
           <div className="relative flex flex-col justify-center border-t border-border/60 bg-card/40 px-10 py-12 sm:px-12 sm:py-14 lg:border-t-0 lg:border-l">
             {children}

@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from inference.quality_engine import QualityEngine  # noqa: E402
+from inference.gates.quality.engine import QualityEngine  # noqa: E402
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "quality_raw" / "val"
 

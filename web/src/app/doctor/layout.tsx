@@ -1,37 +1,37 @@
-import { getSessionUser } from "@/lib/server/auth";
-import { DoctorHeader } from "@/components/doctor/doctor-header";
-import { DoctorNavCard } from "@/components/doctor/doctor-nav-card";
+import { Suspense } from "react";
 
-/** Doctor workspace shell (plans/plan.txt, plans/plan_multidisease.txt
- * section 4.4 -- rebuilding what the 2026-08-29 reset removed). PUBLIC for
- * now, deliberately: there's no `role === "doctor"` gate here on purpose --
- * whoever is logged in (or no one) can view every /doctor/* page. This is a
- * phase-1 layout/IA pass, not the finished feature; the role check plus
- * "reviewed"/override persistence are follow-up work (see the plan handed
- * back alongside this). Session lookup lives here (a Server Component) so
- * every page under this layout gets it for free without its own fetch.
+import { prisma } from "@/lib/server/db/prisma";
+import { DoctorWorkspaceHeader } from "@/components/doctor/layout/doctor-workspace-header";
+import { DoctorModelSidebar } from "@/components/doctor/layout/doctor-model-sidebar";
+import { DoctorMain } from "@/components/doctor/layout/doctor-main";
+
+/** Doctor workspace layout: a full-width DoctorWorkspaceHeader (Tổng quan /
+ * Hàng chờ / Bệnh nhân / Ca mới + account menu), then a docked, collapsible
+ * "Khu làm việc" sidebar (one workspace per disease model with its
+ * pending-review count) next to the page content.
  *
- * IA carried forward from the removed workspace (confirmed via its old
- * screenshot/seed scripts, since the pages themselves are gone): Bàn khám
- * (dashboard) / Hàng đợi (queue) / Bệnh nhân (patients) / Ca mới (new case
- * intake) / Hồ sơ bác sĩ (doctor's own profile) -- same five destinations,
- * same terminology, rebuilt against the CURRENT schema (Scan,
- * MultidiseaseScreening) instead of the removed one. */
+ * Still PUBLIC (no role gate), as before this layout change -- the role
+ * check is separate follow-up work (qc1/founds.txt). */
 export default async function DoctorLayout({ children }: { children: React.ReactNode }) {
-  const user = await getSessionUser();
-  const doctorName = user?.fullName ?? null;
+  // Pending = online screenings (no lượt khám) with no doctor review yet --
+  // the "Ca online" counts.
+  const [dr, multidisease, glaucoma, cataract, amd] = await Promise.all([
+    prisma.scan.count({ where: { doctorReview: null, encounterId: null } }),
+    prisma.multidiseaseScreening.count({ where: { screeningReview: null, encounterId: null } }),
+    prisma.glaucomaScreening.count({ where: { glaucomaReview: null, encounterId: null } }),
+    prisma.cataractScreening.count({ where: { cataractReview: null, encounterId: null } }),
+    prisma.amdScreening.count({ where: { amdReview: null, encounterId: null } }),
+  ]);
 
   return (
     <div className="flex flex-1 flex-col bg-background text-foreground">
-      <div className="lg:hidden">
-        <DoctorHeader doctorName={doctorName} />
-      </div>
-
-      <div className="mx-auto flex w-full max-w-[1400px] flex-1 items-start gap-8 px-4 pt-10 pb-16 sm:px-6 lg:pr-10 lg:pl-[6px]">
-        <div className="hidden lg:sticky lg:top-8 lg:block">
-          <DoctorNavCard doctorName={doctorName} />
-        </div>
-        <main className="flex min-w-0 flex-1 flex-col gap-10">{children}</main>
+      <DoctorWorkspaceHeader />
+      <div className="flex flex-1 items-start">
+        {/* useSearchParams inside -> Suspense boundary */}
+        <Suspense fallback={null}>
+          <DoctorModelSidebar pending={{ dr, multidisease, glaucoma, cataract, amd }} />
+        </Suspense>
+        <DoctorMain>{children}</DoctorMain>
       </div>
     </div>
   );

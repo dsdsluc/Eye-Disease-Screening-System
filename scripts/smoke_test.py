@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from inference.engine import InferenceEngine  # noqa: E402
+from inference.models.dr.engine import InferenceEngine  # noqa: E402
 
 
 def main():

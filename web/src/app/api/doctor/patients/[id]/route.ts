@@ -1,79 +1,67 @@
 import { NextResponse } from "next/server";
 
-import { prisma } from "@/lib/server/prisma";
-import { getSessionUser } from "@/lib/server/auth";
+import { prisma } from "@/lib/server/db/prisma";
+import { requireRole } from "@/lib/server/auth/guards";
+import { withPatientCode } from "@/lib/server/patient/patient-code";
+import { patientFieldsFrom } from "@/lib/server/patient/patient-fields";
 
-function str(v: unknown): string | null {
-  const s = typeof v === "string" ? v.trim() : "";
-  return s || null;
-}
-
-function dateOrNull(v: unknown): Date | null {
-  const s = typeof v === "string" ? v.trim() : "";
-  if (!s) return null;
-  const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
-/** Doctor-side edit of a patient's own intake-form fields (app/doctor/
- * patients/[id]) -- the one gap "Ca mới" (new-case/route.ts) left open:
- * that route can only ever CREATE these fields at walk-in intake time, with
- * no way to fix a typo or fill in what was skipped afterward. Same field
- * set and same str()/dateOrNull() parsing convention as that route, minus
- * fullName being required to already exist here (this only ever targets a
- * real patient row, findFirst below 404s otherwise) -- email is
- * deliberately NOT editable here, since that's account identity, not
- * intake data, and this route has no auth flow of its own to safely change
- * it through. No `role === "doctor"` check, matching every other
+/** Doctor-side edit of a patient's chart (app/doctor/patients/[id]) -- fixes
+ * typos / fills in what walk-in intake (new-case/route.ts) skipped. `id` is
+ * still the patient's User.id (TRANSITIONAL: the doctor pages are keyed by
+ * User until redesign step 3); the fields themselves are written to their
+ * Patient record, created on the fly if this account predates the split.
+ * fullName is written to both User and Patient while User still carries a
+ * copy. email is deliberately NOT editable here: that's account identity,
+ * not chart data. No `role === "doctor"` check, matching every other
  * /api/doctor/* route's current phase-1 scope. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
+  const auth = await requireRole("doctor");
+  if (auth.error) return auth.error;
+  const session = auth.user;
 
-  const patient = await prisma.user.findFirst({ where: { id, role: "patient" } });
-  if (!patient) return NextResponse.json({ error: "Không tìm thấy bệnh nhân." }, { status: 404 });
+  const patientUser = await prisma.user.findFirst({ where: { id, role: "patient" } });
+  if (!patientUser) return NextResponse.json({ error: "Không tìm thấy bệnh nhân." }, { status: 404 });
 
   const body = await req.json().catch(() => null);
-  const fullName = str(body?.fullName);
+  const { fullName, ...fields } = patientFieldsFrom((key) => body?.[key]);
   if (!fullName) return NextResponse.json({ error: "Thiếu họ và tên." }, { status: 400 });
 
-  const updated = await prisma.user.update({
-    where: { id },
-    data: {
-      fullName,
-      phone: str(body?.phone),
-      dateOfBirth: dateOrNull(body?.dateOfBirth),
-      gender: str(body?.gender),
-      nationalId: str(body?.nationalId),
-      address: str(body?.address),
-      occupation: str(body?.occupation),
-      bloodType: str(body?.bloodType),
-      emergencyContactName: str(body?.emergencyContactName),
-      emergencyContactPhone: str(body?.emergencyContactPhone),
-      medicalHistory: str(body?.medicalHistory),
-      insuranceNumber: str(body?.insuranceNumber),
-    },
-  });
+  // Only overwrite fields the request actually sent -- a form that doesn't
+  // show a field (e.g. allergies today) must not wipe it to null.
+  const sent = Object.fromEntries(
+    Object.entries(fields).filter(([key]) => body && typeof body === "object" && key in body)
+  ) as Partial<typeof fields>;
+
+  await prisma.user.update({ where: { id }, data: { fullName } });
+  const chart = await withPatientCode((patientCode) =>
+    prisma.patient.upsert({
+      where: { userId: id },
+      create: { userId: id, patientCode, fullName, ...fields },
+      update: { fullName, ...sent },
+    })
+  );
 
   return NextResponse.json({
     patient: {
-      id: updated.id,
-      fullName: updated.fullName,
-      email: updated.email,
-      phone: updated.phone,
-      gender: updated.gender,
-      dateOfBirth: updated.dateOfBirth ? updated.dateOfBirth.toISOString() : null,
-      nationalId: updated.nationalId,
-      address: updated.address,
-      occupation: updated.occupation,
-      bloodType: updated.bloodType,
-      emergencyContactName: updated.emergencyContactName,
-      emergencyContactPhone: updated.emergencyContactPhone,
-      medicalHistory: updated.medicalHistory,
-      insuranceNumber: updated.insuranceNumber,
-      createdAt: updated.createdAt.toISOString(),
+      id: patientUser.id,
+      patientCode: chart.patientCode,
+      fullName: chart.fullName,
+      email: patientUser.email,
+      phone: chart.phone,
+      gender: chart.gender,
+      dateOfBirth: chart.dateOfBirth ? chart.dateOfBirth.toISOString() : null,
+      nationalId: chart.nationalId,
+      address: chart.address,
+      occupation: chart.occupation,
+      bloodType: chart.bloodType,
+      emergencyContactName: chart.emergencyContactName,
+      emergencyContactPhone: chart.emergencyContactPhone,
+      medicalHistory: chart.medicalHistory,
+      insuranceNumber: chart.insuranceNumber,
+      allergies: chart.allergies,
+      createdAt: patientUser.createdAt.toISOString(),
     },
   });
 }

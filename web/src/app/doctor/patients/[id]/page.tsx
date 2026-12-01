@@ -1,14 +1,13 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Eye, Microscope, ScanFace, Stethoscope } from "lucide-react";
 
-import { prisma } from "@/lib/server/prisma";
-import { PatientProfileView } from "@/components/doctor/patient-profile-view";
-import { PatientCaseItem } from "@/components/doctor/patient-case-item";
-import { PatientScreeningItem } from "@/components/doctor/patient-screening-item";
-import { PatientGlaucomaItem } from "@/components/doctor/patient-glaucoma-item";
-import { PatientCataractItem } from "@/components/doctor/patient-cataract-item";
-import type { DiseaseLabel } from "@/lib/multidisease";
+import { prisma } from "@/lib/server/db/prisma";
+import { PatientProfileView } from "@/components/doctor/patients/patient-profile-view";
+import { PatientCaseItem } from "@/components/doctor/patients/patient-case-item";
+import { PatientScreeningItem } from "@/components/doctor/patients/patient-screening-item";
+import { PatientGlaucomaItem } from "@/components/doctor/patients/patient-glaucoma-item";
+import { PatientCataractItem } from "@/components/doctor/patients/patient-cataract-item";
+import type { DiseaseLabel } from "@/lib/screening/multidisease";
 
 /** Per-patient chart -- a hospital-intake-form-style profile (see
  * PatientProfileCard) plus a history log, deliberately scoped to cases a
@@ -29,8 +28,11 @@ import type { DiseaseLabel } from "@/lib/multidisease";
 export default async function DoctorPatientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const patient = await prisma.user.findFirst({ where: { id, role: "patient" } });
+  // `id` is the patient's User.id (TRANSITIONAL, redesign step 3); the
+  // chart fields come from their Patient record.
+  const patient = await prisma.user.findFirst({ where: { id, role: "patient" }, include: { patient: true } });
   if (!patient) notFound();
+  const chart = patient.patient;
 
   const [reviewedScans, reviewedScreenings, reviewedGlaucomaScreenings, reviewedCataractScreenings] =
     await Promise.all([
@@ -58,35 +60,24 @@ export default async function DoctorPatientDetailPage({ params }: { params: Prom
 
   return (
     <>
-      <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-border pb-7">
-        <div>
-          <p className="font-condensed text-xs uppercase tracking-[0.25em] text-teal-deep">Fundas · Bàn khám</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{patient.fullName}</h1>
-        </div>
-        <Link
-          href="/doctor/patients"
-          className="font-condensed text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-teal-deep"
-        >
-          ← Về danh sách bệnh nhân
-        </Link>
-      </div>
-
       <PatientProfileView
         patient={{
           id: patient.id,
-          fullName: patient.fullName,
+          patientCode: chart?.patientCode ?? null,
+          fullName: chart?.fullName ?? patient.fullName,
           email: patient.email,
-          phone: patient.phone,
-          gender: patient.gender,
-          dateOfBirth: patient.dateOfBirth ? patient.dateOfBirth.toISOString() : null,
-          nationalId: patient.nationalId,
-          address: patient.address,
-          occupation: patient.occupation,
-          bloodType: patient.bloodType,
-          emergencyContactName: patient.emergencyContactName,
-          emergencyContactPhone: patient.emergencyContactPhone,
-          medicalHistory: patient.medicalHistory,
-          insuranceNumber: patient.insuranceNumber,
+          phone: chart?.phone ?? null,
+          gender: chart?.gender ?? null,
+          dateOfBirth: chart?.dateOfBirth ? chart.dateOfBirth.toISOString() : null,
+          nationalId: chart?.nationalId ?? null,
+          address: chart?.address ?? null,
+          occupation: chart?.occupation ?? null,
+          bloodType: chart?.bloodType ?? null,
+          emergencyContactName: chart?.emergencyContactName ?? null,
+          emergencyContactPhone: chart?.emergencyContactPhone ?? null,
+          medicalHistory: chart?.medicalHistory ?? null,
+          insuranceNumber: chart?.insuranceNumber ?? null,
+          allergies: chart?.allergies ?? null,
           createdAt: patient.createdAt.toISOString(),
         }}
       />

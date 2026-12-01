@@ -27,7 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from inference.glaucoma_engine import GlaucomaEngine  # noqa: E402
+from inference.models.glaucoma.engine import GlaucomaEngine  # noqa: E402
 
 RAW_ROOT = Path(__file__).resolve().parent.parent / "data" / "glaucoma_validation_raw"
 DATA_ROOT = RAW_ROOT / "eyepac-light-v2-512-jpg" / "test"

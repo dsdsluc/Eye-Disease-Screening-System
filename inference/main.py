@@ -24,13 +24,15 @@ from pydantic import BaseModel
 
 logger = logging.getLogger("fundas.inference")
 
-from inference.amd_engine import AmdEngine
-from inference.cataract_engine import CataractEngine
-from inference.engine import InferenceEngine
-from inference.glaucoma_engine import GlaucomaEngine
-from inference.modality_gate import ModalityGate
-from inference.multidisease_engine import MultiDiseaseEngine
-from inference.quality_engine import GATE_MODES, QualityEngine
+from inference.models.amd.engine import AmdEngine
+from inference.models.cataract.engine import CataractEngine
+from inference.models.dr.engine import InferenceEngine
+from inference.models.glaucoma.engine import GlaucomaEngine
+from inference.gates.modality_gate import ModalityGate
+from inference.models.multidisease.engine import MultiDiseaseEngine
+from inference.gates.quality.engine import GATE_MODES, QualityEngine
+from inference.llm import explain as llm
+from inference.llm import conclusion as llm_conclusion
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 # plans/archetechture.txt audit finding #3 (2026-09-04): _save_upload_to_temp
@@ -112,11 +114,28 @@ async def reject_oversized_uploads(request, call_next):
     return await call_next(request)
 
 
+class QualityInfo(BaseModel):
+    """QuickQual result attached to every fundus endpoint's response
+    (null when the caller passed ?skip_quality=true). `level` is what to
+    show (thresholded, see quality_engine.quality_level); `label` is the
+    raw argmax."""
+    label: str
+    level: str
+    probs: dict[str, float]
+
+
+SKIP_QUALITY_QUERY = Query(
+    False,
+    description="Skip the QuickQual quality check (the CLIP modality gate still runs) -- for callers that already scored this photo.",
+)
+
+
 class PredictResponse(BaseModel):
     grade: int
     score: float
     backbone_scores: dict[str, float]
     per_fold_scores: dict[str, list[float]]
+    quality: QualityInfo | None = None
 
 
 class ExplainResponse(BaseModel):
@@ -125,6 +144,7 @@ class ExplainResponse(BaseModel):
 
 class QualityResponse(BaseModel):
     label: str
+    level: str
     probs: dict[str, float]
     gate_mode: str
     blocked: bool
@@ -142,6 +162,7 @@ class MultiDiseaseResponse(BaseModel):
     probs: dict[str, float]
     model_version: str
     is_experimental: bool
+    quality: QualityInfo | None = None
 
 
 class OpticDiscCenter(BaseModel):
@@ -155,6 +176,7 @@ class GlaucomaResponse(BaseModel):
     optic_disc_center: OpticDiscCenter
     model_version: str
     is_experimental: bool
+    quality: QualityInfo | None = None
 
 
 class AmdResponse(BaseModel):
@@ -162,19 +184,44 @@ class AmdResponse(BaseModel):
     prob_amd: float
     model_version: str
     is_experimental: bool
+    quality: QualityInfo | None = None
+
+
+CataractSide = Literal["image_left", "image_right", "whole"]
+
+
+class CataractEyeResult(BaseModel):
+    """One classified region. `side` is the position IN THE IMAGE
+    (image_left / image_right), or "whole" when no face was found -- NOT
+    the anatomical eye (a mirrored selfie swaps them; see
+    cataract_engine.SIDES)."""
+    side: CataractSide
+    label: str
+    prob_cataract: float
+    eye_crop_applied: bool
 
 
 class CataractResponse(BaseModel):
+    # Top-level fields = results[0], kept for older callers.
+    side: CataractSide
     label: str
     prob_cataract: float
     eye_crop_applied: bool
     model_version: str
     is_experimental: bool
+    results: list[CataractEyeResult]
+
+
+class CataractCrop(BaseModel):
+    side: CataractSide
+    cropped_png: str
 
 
 class CataractCropPreviewResponse(BaseModel):
+    # cropped_png = crops[0], kept for older callers.
     cropped_png: str
     eye_crop_applied: bool
+    crops: list[CataractCrop]
 
 
 async def _save_upload_to_temp(file: UploadFile) -> Path:
@@ -251,7 +298,7 @@ async def _run_engine(fn: Callable[..., dict], *args: Any) -> dict:
         raise HTTPException(400, "Không thể xử lý ảnh này, vui lòng kiểm tra định dạng/nội dung file.") from exc
 
 
-async def _check_fundus(tmp_path: Path) -> None:
+async def _check_fundus(tmp_path: Path, skip_quality: bool = False) -> dict | None:
     """Outermost gate (plans/archetechture.txt "Van de B") for every
     endpoint that expects a fundus photo: CLIP modality check only. Still
     hard-rejects with a 422 for wrong modality -- no change there.
@@ -267,6 +314,12 @@ async def _check_fundus(tmp_path: Path) -> None:
     soft-warning response field, just notify me" precedent as the CLIP
     gate's own no-soft-warning decision -- it just never blocks the
     request anymore.
+
+    Returns the quality result ({label, level, probs, ...}) so endpoints can
+    include it in their response, or None when `skip_quality` is set -- the
+    caller already has a quality result for this exact photo (e.g. web's
+    lượt khám flow scores each photo once at upload, then runs several
+    services on it). The CLIP gate above always runs regardless.
     """
     gate_result = await _run_engine(modality_gate.check, tmp_path, "fundus")
     if not gate_result["passed"]:
@@ -275,12 +328,15 @@ async def _check_fundus(tmp_path: Path) -> None:
             f"Ảnh không giống ảnh chụp đáy mắt (fundus) -- có vẻ giống: "
             f"{gate_result['predicted']}. Vui lòng dùng ảnh chụp bởi máy fundus chuyên dụng.",
         )
+    if skip_quality:
+        return None
     quality_result = await _run_engine(quality_engine.check, tmp_path, "fail_open")
-    if quality_result["label"] != "good":
+    if quality_result["level"] != "good":
         logger.warning(
-            "Quality check flagged %s: label=%s probs=%s (not blocking)",
-            tmp_path, quality_result["label"], quality_result["probs"],
+            "Quality check flagged %s: level=%s label=%s probs=%s (not blocking)",
+            tmp_path, quality_result["level"], quality_result["label"], quality_result["probs"],
         )
+    return quality_result
 
 
 async def _check_external_eye(tmp_path: Path) -> None:
@@ -298,13 +354,131 @@ async def _check_external_eye(tmp_path: Path) -> None:
         )
 
 
+# --- LLM (inference/llm/explain.py) -------------------------------------------
+# Input = the models' structured OUTPUTS (not a raw photo); the LLM only
+# rephrases them. JSON bodies, no file upload.
+
+
+class LlmReportRequest(BaseModel):
+    grade: int
+    score: float
+    backbone_scores: dict[str, float]
+
+
+class LlmReportResponse(BaseModel):
+    grade: int
+    label: str
+    follow_up: str
+    summary: str
+    attention_points: list[str]
+    disclaimer: str
+
+
+class LlmClinicalRequest(LlmReportRequest):
+    # the Grad-CAM overlay /explain returned (data:image/png;base64,...)
+    heatmap_data_uri: str
+
+
+class LlmClinicalResponse(BaseModel):
+    findings: list[str]
+    reasoning: str
+    disclaimer: str
+
+
+async def _run_llm(fn: Callable[..., dict], *args: Any) -> dict:
+    try:
+        return await asyncio.to_thread(fn, *args)
+    except llm.LlmUnavailable as e:
+        raise HTTPException(503, str(e))
+    except Exception as e:  # network / API errors -> 502, never a raw 500
+        logger.exception("LLM call failed")
+        raise HTTPException(502, f"Không gọi được dịch vụ LLM: {e}")
+
+
+@app.post("/llm/dr-report", response_model=LlmReportResponse)
+async def llm_dr_report(body: LlmReportRequest):
+    """Plain-language summary of a DR result (numbers only, no image)."""
+    if body.grade not in llm.CLINICAL_GUIDANCE:
+        raise HTTPException(422, "grade phải trong khoảng 0-4")
+    return LlmReportResponse(**await _run_llm(llm.generate_report, body.grade, body.score, body.backbone_scores))
+
+
+@app.post("/llm/dr-clinical-explanation", response_model=LlmClinicalResponse)
+async def llm_dr_clinical_explanation(body: LlmClinicalRequest):
+    """Doctor-only: describes where the Grad-CAM overlay concentrates. Every
+    finding is phrased as a possibility to verify, never a diagnosis."""
+    if body.grade not in llm.CLINICAL_GUIDANCE:
+        raise HTTPException(422, "grade phải trong khoảng 0-4")
+    if not body.heatmap_data_uri.startswith("data:image/"):
+        raise HTTPException(422, "heatmap_data_uri phải là data:image/... URI")
+    return LlmClinicalResponse(
+        **await _run_llm(llm.generate_clinical_explanation, body.heatmap_data_uri, body.grade, body.score, body.backbone_scores)
+    )
+
+
+class DraftPatient(BaseModel):
+    # age band + sex only -- never a name or code
+    age: int | None = None
+    sex: str | None = None
+
+
+class DraftClinical(BaseModel):
+    chief_complaint: str | None = None
+    diabetes_years: float | None = None
+    hba1c: float | None = None
+    blood_pressure: str | None = None
+    iop_right: float | None = None
+    iop_left: float | None = None
+    va_right: str | None = None
+    va_left: str | None = None
+    medical_history: str | None = None
+    allergies: str | None = None
+
+
+class DraftFinding(BaseModel):
+    service: str
+    eye: str
+    result: str
+    source: Literal["doctor", "ai"]
+    quality: str | None = None
+
+
+class EncounterDraftRequest(BaseModel):
+    patient: DraftPatient
+    clinical: DraftClinical
+    findings: list[DraftFinding]
+
+
+class EncounterDraftResponse(BaseModel):
+    diagnosis: str
+    conclusion: str
+    advice: list[str]
+    follow_up: str
+    follow_up_reason: str
+    cautions: list[str]
+
+
+@app.post("/llm/encounter-draft", response_model=EncounterDraftResponse)
+async def llm_encounter_draft(body: EncounterDraftRequest):
+    """Draft diagnosis / conclusion / advice / follow-up for a lượt khám from
+    its structured results (inference/llm/conclusion.py). Text only."""
+    return EncounterDraftResponse(
+        **await _run_llm(
+            llm_conclusion.draft_conclusion,
+            body.patient.model_dump(),
+            body.clinical.model_dump(),
+            [f.model_dump() for f in body.findings],
+        )
+    )
+
+
 @app.post("/predict", response_model=PredictResponse)
-async def predict(file: UploadFile = File(...)):
+async def predict(file: UploadFile = File(...), skip_quality: bool = SKIP_QUALITY_QUERY):
     tmp_path = await _save_upload_to_temp(file)
     try:
-        await _check_fundus(tmp_path)
+        quality = await _check_fundus(tmp_path, skip_quality)
         result = await _run_engine(engine.predict, tmp_path)
-        return PredictResponse(**result)
+        return PredictResponse(**result, quality=quality)
     finally:
         tmp_path.unlink(missing_ok=True)
 
@@ -313,7 +487,7 @@ async def predict(file: UploadFile = File(...)):
 async def explain(file: UploadFile = File(...)):
     tmp_path = await _save_upload_to_temp(file)
     try:
-        await _check_fundus(tmp_path)
+        await _check_fundus(tmp_path, skip_quality=True)
         result = await _run_engine(engine.explain, tmp_path)
         return ExplainResponse(**result)
     finally:
@@ -353,51 +527,51 @@ async def quality_check(
 
 
 @app.post("/multidisease-screen", response_model=MultiDiseaseResponse)
-async def multidisease_screen(file: UploadFile = File(...)):
+async def multidisease_screen(file: UploadFile = File(...), skip_quality: bool = SKIP_QUALITY_QUERY):
     """Standalone endpoint (plans/plan_multidisease.txt section 3.3): a
     separate opt-in feature, not wired into /predict's flow. Always carries
     model_version/is_experimental from config/multidisease/config.json so
     callers can't accidentally drop the experimental-accuracy disclaimer."""
     tmp_path = await _save_upload_to_temp(file)
     try:
-        await _check_fundus(tmp_path)
+        quality = await _check_fundus(tmp_path, skip_quality)
         result = await _run_engine(multidisease_engine.predict, tmp_path)
-        return MultiDiseaseResponse(**result)
+        return MultiDiseaseResponse(**result, quality=quality)
     finally:
         tmp_path.unlink(missing_ok=True)
 
 
 @app.post("/glaucoma-screen", response_model=GlaucomaResponse)
-async def glaucoma_screen(file: UploadFile = File(...)):
+async def glaucoma_screen(file: UploadFile = File(...), skip_quality: bool = SKIP_QUALITY_QUERY):
     """Standalone endpoint (plans/plan_glaucoma.txt): separate opt-in
     feature, not wired into /predict. Internally auto-crops the optic disc
     region before classifying (plans/plan_glaucoma.txt section 2.1) because
     the underlying model was trained on disc-cropped images, not full fundus
-    photos -- see inference/glaucoma_engine.py docstring. Always carries
+    photos -- see inference/models/glaucoma/engine.py docstring. Always carries
     model_version/is_experimental so callers can't drop the disclaimer."""
     tmp_path = await _save_upload_to_temp(file)
     try:
-        await _check_fundus(tmp_path)
+        quality = await _check_fundus(tmp_path, skip_quality)
         result = await _run_engine(glaucoma_engine.predict, tmp_path)
-        return GlaucomaResponse(**result)
+        return GlaucomaResponse(**result, quality=quality)
     finally:
         tmp_path.unlink(missing_ok=True)
 
 
 @app.post("/amd-screen", response_model=AmdResponse)
-async def amd_screen(file: UploadFile = File(...)):
+async def amd_screen(file: UploadFile = File(...), skip_quality: bool = SKIP_QUALITY_QUERY):
     """Standalone endpoint (plans/plan_AMD.txt): separate opt-in feature,
     not wired into /predict. Internally applies gamma correction + CLAHE
-    before classifying (inference/amd_engine.py) to match the training
+    before classifying (inference/models/amd/engine.py) to match the training
     data's own preprocessing. NOT end-to-end validated -- config/amd/
     config.json's "notes" documents overfitting signs found in the training
     log; deployed anyway per explicit user decision. Always carries
     model_version/is_experimental so callers can't drop the disclaimer."""
     tmp_path = await _save_upload_to_temp(file)
     try:
-        await _check_fundus(tmp_path)
+        quality = await _check_fundus(tmp_path, skip_quality)
         result = await _run_engine(amd_engine.predict, tmp_path)
-        return AmdResponse(**result)
+        return AmdResponse(**result, quality=quality)
     finally:
         tmp_path.unlink(missing_ok=True)
 
@@ -433,11 +607,17 @@ async def cataract_screen(
         description="Only used when already_cropped=True: echoes the eye_crop_applied value from "
         "the earlier /cataract-crop-preview call through into this response.",
     ),
+    side: Literal["image_left", "image_right", "both", "whole"] = Query(
+        "both",
+        description="Which eye to classify when auto-cropping a face photo: image_left / image_right "
+        "(position in the image) or both (one result each). With already_cropped=True it just labels "
+        "the single result (the crop's side from /cataract-crop-preview).",
+    ),
 ):
     """Standalone endpoint (plans/plan_cataract.txt) -- the only task in
     this system that does NOT take a fundus photo; expects an external/
     anterior eye photo instead. Internally best-effort auto-crops to the
-    eye region (inference/cataract_engine.py) since training images are
+    eye region (inference/models/cataract/engine.py) since training images are
     already tight single-eye close-ups. NOT end-to-end validated against
     real-world photos -- config/cataract/config.json's "known_caveats"
     documents the confounds investigated (resolution, sharpness, color,
@@ -453,9 +633,10 @@ async def cataract_screen(
     try:
         await _check_external_eye(tmp_path)
         if already_cropped:
-            result = await _run_engine(cataract_engine.predict_precropped, tmp_path, eye_crop_applied)
+            label_side = side if side in ("image_left", "image_right") else "whole"
+            result = await _run_engine(cataract_engine.predict_precropped, tmp_path, eye_crop_applied, label_side)
         else:
-            result = await _run_engine(cataract_engine.predict, tmp_path)
+            result = await _run_engine(cataract_engine.predict, tmp_path, "both" if side == "whole" else side)
         return CataractResponse(**result)
     finally:
         tmp_path.unlink(missing_ok=True)

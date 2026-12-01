@@ -7,19 +7,18 @@ import { motion } from "motion/react";
 import { ArrowRight, Mail, ShieldCheck } from "lucide-react";
 
 import { AuthShell } from "@/components/auth/auth-shell";
-import { IconTextField } from "@/components/icon-text-field";
-import { PasswordField } from "@/components/password-field";
-import { FormMessage } from "@/components/form-message";
+import { IconTextField } from "@/components/common/form/icon-text-field";
+import { PasswordField } from "@/components/common/form/password-field";
+import { FormMessage } from "@/components/common/form/form-message";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/lib/auth-context";
-import { routeForRole } from "@/lib/account";
+import { useAuth } from "@/lib/auth/auth-context";
+import { routeForRole } from "@/lib/auth/account";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 18 },
   show: { opacity: 1, y: 0 },
 };
 
-const TRUST_PILLS = ["Không lưu trữ công khai", "Chỉ bác sĩ được duyệt truy cập", "Mã hoá đầu-cuối"];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -35,7 +34,8 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const loggedIn = await login(email, password);
-      router.push(routeForRole(loggedIn.role));
+      // A patient account with no Patient record yet fills one in first.
+      router.push(loggedIn.role === "patient" && !loggedIn.patientCode ? "/patient/setup" : routeForRole(loggedIn.role));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Đăng nhập thất bại.");
       setSubmitting(false);
@@ -44,10 +44,8 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      eyebrow="Fundas · Sổ khám bệnh cá nhân"
-      title="Theo dõi từng lần sàng lọc, an tâm về đôi mắt của bạn."
-      description="Đăng nhập để xem lại lịch sử ảnh đã chấm, diễn giải kết quả và theo dõi diễn tiến sức khoẻ đôi mắt của chính bạn qua từng lần khám."
-      trustPills={TRUST_PILLS}
+      title="Chào mừng trở lại."
+      description="Mọi lần sàng lọc và ghi chú của bác sĩ, ở cùng một nơi."
     >
       <motion.div
         initial="hidden"

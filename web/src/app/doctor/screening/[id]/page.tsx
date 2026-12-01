@@ -1,12 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { prisma } from "@/lib/server/prisma";
-import { DISEASE_LABELS, type DiseaseLabel } from "@/lib/multidisease";
-import { DoctorScreeningView } from "@/components/doctor/doctor-screening-view";
+import { prisma } from "@/lib/server/db/prisma";
+import { DISEASE_LABELS, type DiseaseLabel } from "@/lib/screening/multidisease";
+import { DoctorScreeningView } from "@/components/doctor/case-view/doctor-screening-view";
 
-export default async function DoctorScreeningPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DoctorScreeningPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string }>;
+}) {
   const { id } = await params;
+  // Opened from a lượt khám ("Xem chi tiết") -> link back to it.
+  const { from } = await searchParams;
 
   const screening = await prisma.multidiseaseScreening.findUnique({
     where: { id },
@@ -30,10 +38,10 @@ export default async function DoctorScreeningPage({ params }: { params: Promise<
           </h1>
         </div>
         <Link
-          href="/doctor/queue"
+          href={from ? `/doctor/encounters/${from}` : "/doctor/queue"}
           className="font-condensed text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-teal-deep"
         >
-          ← Về hàng đợi
+          {from ? "← Quay lại lượt khám" : "← Về hàng đợi"}
         </Link>
       </div>
 

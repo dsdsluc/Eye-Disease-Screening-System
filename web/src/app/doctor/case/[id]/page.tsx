@@ -1,11 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { prisma } from "@/lib/server/prisma";
-import { DoctorCaseView } from "@/components/doctor/doctor-case-view";
+import { prisma } from "@/lib/server/db/prisma";
+import { DoctorCaseView } from "@/components/doctor/case-view/doctor-case-view";
 
-export default async function DoctorCasePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DoctorCasePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string }>;
+}) {
   const { id } = await params;
+  // Opened from a lượt khám ("Xem chi tiết") -> link back to it.
+  const { from } = await searchParams;
 
   const scan = await prisma.scan.findUnique({
     where: { id },
@@ -31,10 +39,10 @@ export default async function DoctorCasePage({ params }: { params: Promise<{ id:
           <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{scan.user.fullName}</h1>
         </div>
         <Link
-          href="/doctor/queue"
+          href={from ? `/doctor/encounters/${from}` : "/doctor/queue"}
           className="font-condensed text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-teal-deep"
         >
-          ← Về hàng đợi
+          {from ? "← Quay lại lượt khám" : "← Về hàng đợi"}
         </Link>
       </div>
 
@@ -45,6 +53,7 @@ export default async function DoctorCasePage({ params }: { params: Promise<{ id:
           grade: scan.grade,
           backboneScores: scan.backboneScores as Record<string, number>,
           qualityLabel: scan.qualityLabel,
+          heatmapUrl: scan.heatmapUrl,
         }}
         linkedScreenings={linkedScreenings.map((s) => ({
           id: s.id,

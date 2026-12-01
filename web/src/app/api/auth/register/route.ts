@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 
-import { prisma } from "@/lib/server/prisma";
-import { createSessionCookie, hashPassword, toSessionUser } from "@/lib/server/auth";
+import { prisma } from "@/lib/server/db/prisma";
+import { SESSION_USER_INCLUDE, createSessionCookie, hashPassword, toSessionUser } from "@/lib/server/auth/auth";
+import { withPatientCode } from "@/lib/server/patient/patient-code";
 
+/** Public self-registration -- always a patient account, created together
+ * with its Patient record (nested create = one transaction, so there is
+ * never an account without a chart) under a fresh random patientCode. */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
@@ -18,9 +22,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Email này đã được đăng ký." }, { status: 409 });
   }
 
-  const user = await prisma.user.create({
-    data: { email, fullName, passwordHash: await hashPassword(password) },
-  });
+  const passwordHash = await hashPassword(password);
+  const user = await withPatientCode((patientCode) =>
+    prisma.user.create({
+      data: {
+        email,
+        fullName,
+        passwordHash,
+        role: "patient",
+        patient: { create: { patientCode, fullName } },
+      },
+      include: SESSION_USER_INCLUDE,
+    })
+  );
 
   await createSessionCookie(user.id);
 

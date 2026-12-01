@@ -32,8 +32,8 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
 
-from inference.multidisease_model import MultiDiseaseModel  # noqa: E402
-from inference.preprocessing import load_and_crop, preprocess_for_backbone  # noqa: E402
+from inference.models.multidisease.model import MultiDiseaseModel  # noqa: E402
+from inference.core.preprocessing import load_and_crop, preprocess_for_backbone  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CSV_PATH = ROOT / "data" / "odir5k_raw" / "full_df.csv"

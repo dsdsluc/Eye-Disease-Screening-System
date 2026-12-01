@@ -6,5 +6,7 @@
     "checkpoint_source": "https://github.com/justinengelmann/QuickQual/releases/download/1.0/quickqual_dn121_512.pkl",
     "checkpoint_license": "none published by the author (verified via GitHub API: license=null) -- used here for local/personal, non-commercial use only per explicit user decision (see plans/archetechture.txt section 10). Do NOT redistribute or use commercially without contacting the author.",
     "labels_note": "label order is fixed by the pickled sklearn classifier (Good, Usable, Bad); see inference/quality_model.QUALITY_LABELS, not configurable here.",
-    "gate_mode": "fail_open"
+    "gate_mode": "fail_open",
+    "reject_threshold": 0.9,
+    "reject_threshold_note": "'level' (what callers show) is 'reject' only when P(reject) >= this; a lower-confidence reject argmax becomes 'usable'. Chosen 2026-11-26 after running QuickQual on test_images/ (APTOS, 13/20 raw argmax 'reject', only 2/20 >= 0.9 -- the 2 genuinely dark/blurry ones) and amd_test/ (9/10 good). Note: P(reject) saturates at ~0.86 for inputs far from EyeQ (e.g. optic-disc crops), so it is not a calibrated confidence."
 }

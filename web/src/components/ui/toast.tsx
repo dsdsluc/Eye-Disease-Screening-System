@@ -6,7 +6,7 @@ import { AlertTriangle, CheckCircle2, XIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { toastManager } from "@/lib/toast"
+import { toastManager } from "@/lib/common/toast"
 
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
   return <ToastPrimitive.Provider data-slot="toast-provider" toastManager={toastManager} {...props} />

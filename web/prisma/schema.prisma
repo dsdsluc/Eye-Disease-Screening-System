@@ -12,61 +12,46 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+/// Account role -- decides which part of the app a login lands in
+/// (lib/account.ts routeForRole) and what it may access. An enum (not a
+/// free-form string) so the DB itself rejects unknown roles. Lowercase
+/// values on purpose: existing code compares against "patient"/"doctor".
+enum Role {
+  patient
+  doctor
+  admin
+}
+
+/// Login account + permissions (redesign 2026-11-17). Profiles live in
+/// Patient / Doctor, one each at most.
+///
+/// TRANSITIONAL until step 3 (screening/review tables still point at
+/// User.id instead of Patient.id / Doctor.id):
+///   - a walk-in patient (app/doctor/new-case) still gets a User row with no
+///     email/password, so email + passwordHash stay nullable for now;
+///   - fullName is still kept here too (sessions and review "doctorName"
+///     read it) and written alongside Patient.fullName / Doctor.fullName.
 model User {
-  id           String   @id @default(cuid())
-  // Nullable now (both were required before): app/doctor/new-case lets a
-  // doctor create a walk-in patient record with no login of their own --
-  // still a real patient (Scan.userId points here the same as anyone
-  // self-registered), just one who never gets a session cookie. Postgres
-  // allows multiple NULLs under a UNIQUE constraint, so this doesn't
-  // relax the "no two real accounts share an email" guarantee for accounts
-  // that DO have one.
-  email        String?  @unique
+  id           String    @id @default(cuid())
+  // Nullable only while walk-in patients still have a User row (above).
+  // Postgres allows multiple NULLs under UNIQUE, so accounts that DO have
+  // an email still can't share one.
+  email        String?   @unique
   passwordHash String?
-  fullName     String
-  // Kept (not part of the Phase 1 plan) only because login/page.tsx and
-  // lib/account.ts's routeForRole() -- deliberately kept as UI per the
-  // reset -- already reference a role; no doctor accounts/UI exist yet,
-  // this just avoids rewriting that kept code. See plans/plan_web.txt
-  // section 3, Phase 2.
-  role         String   @default("patient")
-  createdAt    DateTime @default(now())
+  role         Role      @default(patient)
+  // Soft-disable an account without deleting its history: login and
+  // existing sessions are rejected while false (lib/server/auth.ts,
+  // api/auth/login).
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
-  // Optional demographic/contact fields -- nullable since every existing
-  // account predates them, and register/page.tsx still only collects
-  // email/fullName/password (a longer signup form isn't part of this
-  // change). Filled in later from /account. Age/gender are relevant to DR
-  // risk, not just contact info -- phone is for reaching the patient.
-  phone       String?
-  dateOfBirth DateTime?
-  gender      String?
+  // TRANSITIONAL display name -- see above.
+  fullName String
 
-  // Hospital-intake-form fields for the doctor's patient chart
-  // (app/doctor/patients/[id]) -- all nullable/backfilled, same reasoning
-  // as phone/dateOfBirth/gender above: every existing account predates
-  // these, and there's no self-serve form collecting them yet either.
-  nationalId            String?
-  address               String?
-  occupation            String?
-  bloodType             String?
-  emergencyContactName  String?
-  emergencyContactPhone String?
-  medicalHistory        String?
-  insuranceNumber       String?
-
-  // Doctor CV fields (app/doctor/profile) -- same convention as the patient
-  // intake fields above: live on User directly rather than reintroducing
-  // the separate DoctorProfile table the pre-reset version had. Only ever
-  // populated for role: "doctor" accounts; nullable for the same reason
-  // every other optional field here is (no existing account has them yet).
-  title             String?
-  specialty         String?
-  licenseNumber     String?
-  hospital          String?
-  yearsOfExperience Int?
-  education         String?
-  bio               String?
-  avatarUrl         String?
+  patient Patient?
+  doctor  Doctor?
 
   scans                  Scan[]
   multidiseaseScreenings MultidiseaseScreening[]
@@ -77,6 +62,199 @@ model User {
   screeningReviews       ScreeningReview[]
   glaucomaReviews        GlaucomaReview[]
   cataractReviews        CataractReview[]
+  amdReviews             AmdReview[]
+}
+
+/// Doctor profile (redesign 2026-11-17, step 1b) -- one per doctor account.
+/// A doctor ALWAYS has a login, so userId is required (unlike a walk-in
+/// Patient, which may have none).
+///
+/// TRANSITIONAL: the review tables (DoctorReview, ScreeningReview, ...)
+/// still point at User.id, and User.fullName is still the name shown on
+/// them -- fullName is written to BOTH while that lasts (api/doctor/profile).
+model Doctor {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName          String
+  // Practising-licence number -- required and unique: it's what identifies
+  // a real, licensed doctor.
+  licenseNumber     String   @unique
+  phone             String?
+  title             String?
+  specialty         String?
+  hospital          String?
+  yearsOfExperience Int?
+  education         String?
+  bio               String?
+  avatarUrl         String?
+  // Set by an admin once the licence is checked. Not enforced anywhere yet
+  // (/doctor has no role gate at all so far) -- see qc1/founds.txt.
+  isVerified        Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Walk-in patient records this doctor registered (app/doctor/new-case).
+  createdPatients     Patient[]
+  createdEncounters   Encounter[] @relation("EncounterCreatedBy")
+  concludedEncounters Encounter[] @relation("EncounterConcludedBy")
+}
+
+enum Gender {
+  female
+  male
+  other
+}
+
+/// Patient record (redesign 2026-11-17, step 2) -- the hospital-style chart.
+/// Exists with OR without a login: a self-registered patient's record has
+/// userId set; a walk-in registered by a doctor may never get an account.
+///
+/// Only patientCode and userId are unique. nationalId / insuranceNumber /
+/// phone are deliberately NOT: typos and shared family phones at intake
+/// must never block creating a record (explicit decision, 2026-11-17).
+model Patient {
+  id                    String      @id @default(cuid())
+  // Random "BN-XXXXXX" code, generated in lib/server/patient-code.ts: the
+  // row is written straight away and a unique-violation (P2002) just
+  // retries with a fresh code -- no check-then-insert race.
+  patientCode           String      @unique
+  userId                String?     @unique
+  // Deleting a login account keeps the medical record (SetNull).
+  user                  User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fullName              String
+  dateOfBirth           DateTime?
+  gender                Gender?
+  phone                 String?
+  nationalId            String?
+  insuranceNumber       String?
+  address               String?
+  occupation            String?
+  // One of lib/patient.ts BLOOD_TYPE_OPTIONS ("A+".."O-"), checked in the
+  // API -- a Prisma enum can't hold "+"/"-" without remapping every value.
+  bloodType             String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  medicalHistory        String?
+  allergies             String?
+  createdByDoctorId     String?
+  createdByDoctor       Doctor?     @relation(fields: [createdByDoctorId], references: [id], onDelete: SetNull)
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+  encounters            Encounter[]
+
+  @@index([fullName])
+}
+
+/// Lượt khám (redesign 2026-11-19) -- one visit of a patient: the doctor
+/// opens it, records the clinical data, uploads photos, the models suggest,
+/// then the doctor diagnoses each service and concludes the visit.
+/// (FHIR/HL7 "Encounter".) The screening tables get an encounterId later.
+enum EncounterStatus {
+  in_progress // đang khám: waiting for photos / analysis / diagnoses
+  completed // doctor concluded the visit
+  cancelled // opened by mistake etc.
+}
+
+enum EncounterSource {
+  clinic // opened by a doctor at the clinic
+  online // patient's own online screening
+}
+
+model Encounter {
+  id                String          @id @default(cuid())
+  // Random "CK-XXXXXX" code -- same generate-then-retry-on-P2002 scheme
+  // as Patient.patientCode.
+  code              String          @unique
+  patientId         String
+  // A visit is part of the medical record: block deleting a patient who
+  // still has visits instead of silently losing them.
+  patient           Patient         @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  source            EncounterSource @default(clinic)
+  status            EncounterStatus @default(in_progress)
+  createdByDoctorId String?
+  createdByDoctor   Doctor?         @relation("EncounterCreatedBy", fields: [createdByDoctorId], references: [id], onDelete: SetNull)
+  // Services ordered for this visit (lib/encounter.ts ENCOUNTER_SERVICES:
+  // "dr" | "multidisease" | "glaucoma" | "amd" | "cataract") -- lets the
+  // visit page show an ordered service whose model call failed.
+  services          String[]
+
+  // Clinical data for THIS visit (moves off Scan later).
+  chiefComplaint        String?
+  diabetesDurationYears Int?
+  hba1c                 Float?
+  bloodPressure         String?
+  // Intraocular pressure, mmHg
+  iopRight              Float?
+  iopLeft               Float?
+  // Visual acuity as written on the chart, e.g. "5/10", "ĐNT 1m"
+  visualAcuityRight     String?
+  visualAcuityLeft      String?
+  clinicalNote          String?
+
+  // Doctor's conclusion for the visit (/doctor/encounters/[id]/conclude)
+  diagnosis           String? // chẩn đoán
+  conclusion          String? // kết luận / nhận xét chung
+  advice              String? // lời dặn
+  followUp            String? // khoảng tái khám ("3 tháng", ...)
+  followUpDate        DateTime? // ngày hẹn tái khám
+  concludedByDoctorId String?
+  concludedByDoctor   Doctor?   @relation("EncounterConcludedBy", fields: [concludedByDoctorId], references: [id], onDelete: SetNull)
+  concludedAt         DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  images                 EncounterImage[]
+  prescriptions          PrescriptionItem[]
+  scans                  Scan[]
+  multidiseaseScreenings MultidiseaseScreening[]
+  glaucomaScreenings     GlaucomaScreening[]
+  cataractScreenings     CataractScreening[]
+  amdScreenings          AmdScreening[]
+
+  @@index([patientId, createdAt])
+  @@index([status])
+}
+
+enum ImageKind {
+  fundus // ảnh đáy mắt -- DR, đa bệnh, glaucoma, AMD
+  external_eye // ảnh chụp mắt ngoài -- đục thủy tinh thể
+}
+
+enum EyeSide {
+  left
+  right
+  unknown
+}
+
+/// One photo taken during a visit. A fundus photo is uploaded ONCE and
+/// shared by every service that reads it (DR, multi-disease, glaucoma,
+/// AMD) instead of being re-uploaded per service; the screening tables get
+/// an imageId later.
+model EncounterImage {
+  id           String    @id @default(cuid())
+  encounterId  String
+  // Photos belong to the visit -- they go with it.
+  encounter    Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  kind         ImageKind
+  eye          EyeSide   @default(unknown)
+  // null when the Cloudinary upload failed -- display only, same policy as
+  // Scan.cloudUrl (the models read the uploaded bytes, not this URL).
+  cloudUrl     String?
+  filename     String?
+  // Image-quality gate result (fundus only): "good" / "usable" / "reject"
+  qualityLabel String?
+  qualityProbs Json?
+  createdAt    DateTime  @default(now())
+
+  scans                  Scan[]
+  multidiseaseScreenings MultidiseaseScreening[]
+  glaucomaScreenings     GlaucomaScreening[]
+  cataractScreenings     CataractScreening[]
+  amdScreenings          AmdScreening[]
+
+  @@index([encounterId])
 }
 
 // Deliberately one table, not Image+Result split like the old schema:
@@ -97,6 +275,9 @@ model Scan {
   // future ops dashboard has this data from day one instead of waiting.
   qualityLabel   String?
   qualityProbs   Json?
+  // Grad-CAM overlay ("vùng AI chú ý", doctor-only), generated on first
+  // request and cached on Cloudinary (api/doctor/scans/[id]/heatmap).
+  heatmapUrl     String?
   createdAt      DateTime @default(now())
 
   // Point-in-time clinical context from app/doctor/new-case's intake form --
@@ -112,7 +293,15 @@ model Scan {
   multidiseaseScreenings MultidiseaseScreening[]
   doctorReview           DoctorReview?
 
+  // Lượt khám + ảnh this result came from (null for a patient's own online
+  // screening until those create encounters too).
+  encounterId String?
+  encounter   Encounter?      @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  imageId     String?
+  image       EncounterImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+
   @@index([userId])
+  @@index([encounterId])
 }
 
 // Multi-disease screening (plans/plan_multidisease.txt) -- deliberately a
@@ -141,7 +330,15 @@ model MultidiseaseScreening {
   screeningReview    ScreeningReview?
   glaucomaScreenings GlaucomaScreening[]
 
+  // Lượt khám + ảnh this result came from (null for a patient's own online
+  // screening until those create encounters too).
+  encounterId String?
+  encounter   Encounter?      @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  imageId     String?
+  image       EncounterImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+
   @@index([userId])
+  @@index([encounterId])
 }
 
 // Glaucoma specialist deep-dive (plans/plan_glaucoma.txt) -- ANOTHER
@@ -171,8 +368,16 @@ model GlaucomaScreening {
 
   glaucomaReview GlaucomaReview?
 
+  // Lượt khám + ảnh this result came from (null for a patient's own online
+  // screening until those create encounters too).
+  encounterId String?
+  encounter   Encounter?      @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  imageId     String?
+  image       EncounterImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+
   @@index([userId])
   @@index([multidiseaseScreeningId])
+  @@index([encounterId])
 }
 
 // Cataract specialist screening (plans/plan_cataract.txt) -- own table, same
@@ -197,12 +402,26 @@ model CataractScreening {
   // caveat worth keeping on the row (see CataractResultPanel's own note),
   // not just in the transient API response.
   eyeCropApplied Boolean
+  // Anatomical eye, chosen by the patient/doctor (the model only knows the
+  // crop's position in the photo -- a mirrored selfie swaps sides).
+  eye            EyeSide  @default(unknown)
+  // Where the classified region came from: image_left / image_right
+  // (YuNet eye crop) or whole (no face found, full image).
+  imageSide      String?
   modelVersion   String
   createdAt      DateTime @default(now())
 
   cataractReview CataractReview?
 
+  // Lượt khám + ảnh this result came from (null for a patient's own online
+  // screening until those create encounters too).
+  encounterId String?
+  encounter   Encounter?      @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  imageId     String?
+  image       EncounterImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+
   @@index([userId])
+  @@index([encounterId])
 }
 
 // AMD (thoái hóa điểm vàng) specialist screening (plans/plan_AMD.txt) -- own
@@ -227,7 +446,17 @@ model AmdScreening {
   modelVersion String
   createdAt    DateTime @default(now())
 
+  amdReview AmdReview?
+
+  // Lượt khám + ảnh this result came from (null for a patient's own online
+  // screening until those create encounters too).
+  encounterId String?
+  encounter   Encounter?      @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  imageId     String?
+  image       EncounterImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+
   @@index([userId])
+  @@index([encounterId])
 }
 
 // "Ghi chú & xác nhận của bác sĩ" (doctor/case/[id]) -- ADDITIVE next to
@@ -316,4 +545,71 @@ model CataractReview {
   updatedAt           DateTime          @updatedAt
 
   @@index([doctorId])
+}
+
+/// Doctor's confirmation of an AMD screening -- same shape as
+/// CataractReview / GlaucomaReview (binary "normal"/"amd").
+model AmdReview {
+  id             String       @id @default(cuid())
+  amdScreeningId String       @unique
+  amdScreening   AmdScreening @relation(fields: [amdScreeningId], references: [id])
+  doctorId       String
+  doctor         User         @relation(fields: [doctorId], references: [id])
+  confirmedLabel String
+  note           String?
+  followUp       String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([doctorId])
+}
+
+/// Danh mục thuốc -- what a doctor can prescribe from (seeded by
+/// scripts/seed-medications.mjs; a prescription line can also be free text).
+model Medication {
+  id               String   @id @default(cuid())
+  name             String   @unique // tên thương mại / tên thuốc
+  activeIngredient String? // hoạt chất
+  strength         String? // hàm lượng, e.g. "0.5%"
+  form             String // dạng: thuốc nhỏ mắt, viên nén, ...
+  unit             String // đơn vị kê: lọ, viên, tuýp, ...
+  category         String // nhóm: hạ nhãn áp, kháng sinh, ...
+  defaultDosage    String? // cách dùng gợi ý
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  prescriptionItems PrescriptionItem[]
+
+  @@index([category])
+}
+
+enum PrescriptionEye {
+  right
+  left
+  both
+  none // không áp dụng (thuốc uống ...)
+}
+
+/// One line of a visit's prescription (đơn thuốc). Name/strength/unit are
+/// copied from the catalogue at prescribing time so the prescription stays
+/// as written even if the catalogue entry changes later.
+model PrescriptionItem {
+  id           String          @id @default(cuid())
+  encounterId  String
+  encounter    Encounter       @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  medicationId String?
+  medication   Medication?     @relation(fields: [medicationId], references: [id], onDelete: SetNull)
+  name         String
+  strength     String?
+  unit         String?
+  eye          PrescriptionEye @default(none)
+  dosage       String // liều dùng, e.g. "1 giọt x 2 lần/ngày"
+  durationDays Int?
+  quantity     Int?
+  note         String?
+  sortOrder    Int             @default(0)
+  createdAt    DateTime        @default(now())
+
+  @@index([encounterId])
 }

@@ -14,8 +14,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from inference.glaucoma_engine import GlaucomaEngine  # noqa: E402
-from inference.preprocessing import load_and_crop  # noqa: E402
+from inference.models.glaucoma.engine import GlaucomaEngine  # noqa: E402
+from inference.core.preprocessing import load_and_crop  # noqa: E402
 
 TEST_IMAGES_DIR = Path(__file__).resolve().parent.parent / "test_images"
 MAX_IMAGES = 5

@@ -1,0 +1,240 @@
+FUNDAS -- NHUNG VIEC CHUA APPLY (ghi 2026-11-16)
+====================================================
+Phat hien trong luc ra soat trang chu (section "Dich vu" + "Benh ve mat").
+Giao dien + nhan/mo ta da sua xong; cac muc duoi day la phan CHUA lam.
+
+
+1. AI DIEN GIAI / GIAI THICH KET QUA -- CO CODE NHUNG CHUA NOI VAO WEB
+----------------------------------------------------------
+[x] (2026-11-26) LLM CHUYEN SANG FastAPI: inference/llm/explain.py, endpoint
+    POST /llm/dr-report (so lieu) va /llm/dr-clinical-explanation (+ anh
+    heatmap). Key doc tu .env goc (OPENAI_API_KEY, OPENAI_MODEL). Web goi qua
+    inference-client.ts (llmDrReport / llmDrClinicalExplanation); da xoa
+    web/src/lib/server/integrations/llm.ts. CHUA noi vao giao dien.
+[x] (2026-11-26) inference/ sap xep lai: core/ (config, preprocessing),
+    gates/ (modality_gate, quality/), models/{dr,multidisease,glaucoma,amd,
+    cataract}/ (engine.py, model.py; dr co gradcam.py), llm/. Cac duong dan
+    inference/xxx_engine.py cu ben duoi = inference/models/xxx/engine.py.
+[x] (2026-11-26) Huong A -- "Goi y bang AI" o trang ket luan luot kham:
+    inference/llm/conclusion.py + POST /llm/encounter-draft; web POST
+    /api/doctor/encounters/[id]/draft (chi gui tuoi, gioi, chi so lam sang, ket
+    qua tung mat co danh dau bac si/AI + chat luong anh -- KHONG ten, ma, anh).
+    Dialog xem ban nhap (can kiem tra / chan doan / ket luan / loi dan / tai
+    kham) -> "Ap dung vao form" (khong tu luu). Mat ~10s/lan.
+[ ] LLM van con lo: ket luan doi khi khang dinh ket qua AI chua xac nhan
+    (vd "muc trung binh o mat trai"), va khong luon neu mau thuan AI-lam sang
+    (glaucoma vs nhan ap binh thuong) du prompt da yeu cau -> bac si phai doc.
+[ ] Huong B (giai thich de hieu cho benh nhan) chua lam.
+[ ] CLINICAL_GUIDANCE (explain.py) lich tai kham chua khop cac moc app dung.
+[ ] (ghi chu cu) LLM viet bao cao (GPT-4o-mini):
+    - File ton tai nhung KHONG duoc import o bat ky dau.
+    - web/src/lib/api.ts co generateReport/getReport,
+      generateClinicalExplanation goi /api/scans/[id]/report va
+      /api/scans/[id]/clinical-explanation -- 2 ROUTE NAY KHONG TON TAI,
+      va khong component nao goi cac ham do.
+    - Luu y thiet ke: LLM hien chi DIEN DAT LAI grade -> CLINICAL_GUIDANCE
+      (bang co dinh), KHONG nhin anh, KHONG giai thich "vi sao".
+
+[x] (2026-11-26) Grad-CAM heatmap cho DR -- CHI BAC SI xem:
+    - FastAPI: /explain che phan ngoai vong tron day mat (truoc do CAM tran ra
+      4 goc, anh binh thuong co dom nong o goc).
+    - Web: POST /api/doctor/scans/[id]/heatmap (requireRole doctor) -> tao lan
+      dau, upload Cloudinary fundas/heatmap, luu Scan.heatmapUrl; lan sau tra
+      URL ngay. Nut "Vung AI chu y" (dialog: Vung chu y / Anh goc, thang mau,
+      ghi chu "khong phai khoanh vung ton thuong") o the ket qua DR trong luot
+      kham va trang chi tiet /doctor/case/[id]. Muc 0: canh bao "chi mang
+      tinh tuong doi".
+    - Thu tren test_images: muc nang -> vung nong trung dam xuat tiet; muc
+      trung binh -> trung cham xuat huyet.
+[ ] lib/screening/dr.ts van con generateExplanation/getExplanation (+ report,
+    clinical-explanation) goi route /api/patient/screenings/dr/[id]/explain...
+    KHONG ton tai -- dung lai cho muc LLM hoac xoa.
+[ ] Anh heatmap test 2026-11-26 con tren Cloudinary fundas/heatmap.
+
+    => Sau khi noi 2 muc tren, co the dua lai cau "kem dien giai ho tro doc
+       anh tu AI" vao the "Vong mac tieu duong" o section Dich vu (da go ra
+       vi hien chua dung su that).
+
+
+2. KHOANH VUNG TON THUONG (the "Sap ra mat")
+----------------------------------------------------------
+[ ] Chua co model phat hien/phan vung ton thuong (vi phinh mach, xuat
+    huyet, xuat tiet). Huong: train segmentation/detection tren dataset co
+    nhan ton thuong (vd IDRiD, DDR).
+[ ] Khi co: dua cac dac trung y khoa (loai ton thuong, so luong, vi tri)
+    cho LLM de viet LY DO that su -- day moi la "AI giai thich vi sao",
+    khac voi muc 1 (chi dien dat lai ket qua).
+
+
+3. BAC SI XAC NHAN -- DA CO PHAN LON, CON THIEU
+----------------------------------------------------------
+[ ] AMD chua co luong bac si xac nhan: khong co model AmdReview trong
+    prisma/schema.prisma, khong co /doctor/amd, khong co api/doctor/
+    amd-reviews (DR / da benh / glaucoma / cataract deu da co).
+[ ] Chua co trao doi 2 chieu benh nhan <-> bac si, chua co dat lich.
+    (The tren trang chu da doi tu "Tu van cung bac si - Sap ra mat" thanh
+    "Bac si xac nhan - Dang hoat dong", chi mo ta dung phan da co.)
+[ ] The "Bac si xac nhan" dang link toi /history -- trang nay bat dang
+    nhap (chua dang nhap se bi chuyen sang /login). Can nhac link khac
+    hoac giu nguyen.
+
+
+4. KIEM TRA CHAT LUONG ANH
+----------------------------------------------------------
+[x] (2026-11-26) QuickQual tra ve trong response cua /predict,
+    /multidisease-screen, /glaucoma-screen, /amd-screen (truong `quality`:
+    label = argmax goc, level = muc hien thi). Nguong: level "reject" chi khi
+    P(reject) >= 0.9 (config/quality/config.json reject_threshold), con lai
+    "usable". Do tren test_images (APTOS): argmax goc 13/20 reject, >= 0.9 chi
+    2/20 (2 anh toi/mo that); amd_test 9/10 good. Van KHONG chan.
+[x] ?skip_quality=true: luot kham cham chat luong 1 lan luc upload anh,
+    cac lan chay dich vu khong cham lai. /explain luon bo qua. /api/screen/dr
+    khong con goi /quality-check rieng (lay tu /predict).
+[ ] Web: da benh / glaucoma / AMD (benh nhan tu sang loc) CHUA hien canh bao
+    chat luong -- API da co `quality`, chi con phan giao dien.
+[ ] Luu y: P(reject) bao hoa ~0.86 voi anh xa du lieu EyeQ (vd anh cat sat
+    dia thi RIM-ONE/ORIGA/ACRIMA) -> khong phai do tin cay that.
+[ ] (de sau) Phep do co ly do: do sang, do net (Laplacian), anh bi cat/lech
+    tam -- dung ca cho cataract (QuickQual khong ap dung anh mat ngoai).
+
+
+5. CATARACT -- CROP SAI MAT
+----------------------------------------------------------
+[x] (2026-11-26) Cat CA 2 mat. Kiem chung tren 4 anh chan dung public
+    domain (data/cataract_face_samples/, nguon trong SOURCES.json): diem moc
+    YuNet "right eye" (face[4]) LUON la mat ben TRAI ANH, ke ca anh lat guong
+    -> dat ten theo vi tri tren anh (image_left / image_right / whole), mat
+    giai phau do nguoi dung/bac si chon (mac dinh anh khong lat: image_left =
+    mat PHAI). Vung cat thu hep 0.45 -> 0.28 be rong mat cho giong anh train.
+    - FastAPI: /cataract-crop-preview tra `crops` (2 mat); /cataract-screen
+      ?side=image_left|image_right|both -> `results` moi mat.
+    - DB: CataractScreening them eye (EyeSide) + imageSide.
+    - Benh nhan: man xac nhan hien 2 mat, chon mat can kham, nut "Doi trai
+      <-> phai" (selfie lat guong); ket qua hien theo tung mat.
+    - Luot kham: 1 anh mat ngoai -> 2 ket qua (MP/MT) theo mac dinh.
+[ ] Cong CLIP chan anh chan dung nua nguoi (thay ao, nen) la "other" -- chi
+    anh chup can khuon mat / nua tren khuon mat moi qua. Hop ly voi app (yeu
+    cau chup can) nhung nen ghi ro trong huong dan chup.
+[ ] Anh chi la "dai 2 mat" (khong thay ca khuon mat): 2/4 anh YuNet khong
+    thay mat -> phan tich nguyen anh (ca 2 mat trong 1 anh).
+[ ] Luot kham: bac si chua doi duoc MP/MT neu anh bi lat guong (dang dung
+    mac dinh), va chua xem duoc vung cat cua tung mat.
+[ ] QUAN TRONG -- model cataract tren anh that: 4 nguoi khoe manh trong anh
+    mau bi cham "cataract" o nhieu mat (vd 0.97 / 0.84). Dung voi
+    known_caveats (train tren anh Kaggle crop san + lam mo co dieu kien theo
+    nhan) -> can danh gia / train lai truoc khi tin ket qua.
+
+
+6. CAI THIEN MODEL GLAUCOMA (77% e2e)
+----------------------------------------------------------
+[x] (2026-11-26) Thu khong train lai, chon tren VAL AIROGS-light-v2, cham TEST
+    1 lan: nguong 0.5 -> 0.40 (config decision_threshold): F1 0.777 -> 0.788,
+    recall 0.800 -> 0.852, precision 0.755 -> 0.732, acc giu 0.770 -- DA AP
+    DUNG. CLAHE luc chay: AUC 0.83 -> 0.73 -> LOAI. Reinhard: AUC val khong
+    doi (ref chi 10 anh) -> KHONG ap dung. Model cham tran AUC ~0.83-0.85 ->
+    muon tang that phai fine-tune. Tap AIROGS (train 8000 / val 770 / test
+    770) da tai ve data/glaucoma_validation_raw/ (gitignored).
+[ ] Fine-tune tren tap TRAIN cua EyePACS-AIROGS da qua dung pipeline
+    auto-crop dia thi (giu nguyen tap test 770 anh de so sanh).
+[ ] Them augmentation (ColorJitter, blur, RandomResizedCrop) -- hien chi
+    co lat ngang.
+[ ] Thu chuan hoa mau Reinhard (chi can sua inference, tinh REF_MEAN/
+    REF_STD tren anh train da crop), do tren tap VAL AIROGS truoc.
+[ ] Hoac CLAHE cho ca train + inference roi train lai.
+
+
+7. LINT LOI CO SAN / DON DEP
+----------------------------------------------------------
+[x] showcase-section.tsx:52 (react-hooks/refs) -- DA XU LY: file bi xoa khi
+    gop "Thang cham diem" + "Kiem chung minh bach" thanh evidence-section.tsx.
+[x] public/hero-fundus.png -- GIU LAI: van duoc dung o
+    web/src/components/auth/auth-brand-panel.tsx (trang dang nhap/dang ky).
+[ ] web/src/components/ui/carousel.tsx + dependency embla-carousel-react /
+    embla-carousel-autoplay hien KHONG con noi nao dung (chi showcase cu dung).
+    Giu lai neu sau nay can carousel, hoac go: xoa file + npm uninstall.
+
+
+8. THIET KE LAI DATABASE (bat dau 2026-11-17) -- DANG LAM DO
+----------------------------------------------------------
+[x] DB reset sach (prisma db push --force-reset) theo dong y cua nguoi dung.
+[x] Buoc 1 -- User: role thanh enum Role (patient/doctor/admin), them
+    isActive (khoa tai khoan, chan ca session dang mo), lastLoginAt, updatedAt.
+[x] Buoc 1b -- bang Doctor tach rieng (userId bat buoc + unique,
+    licenseNumber bat buoc + unique, isVerified mac dinh false).
+[ ] Buoc 2 -- bang Patient: chuyen cac truong ho so benh nhan + benh nhan
+    vang lai ra khoi User; sau do User.email + passwordHash -> bat buoc.
+    patientCode: CACH B (ma ngau nhien, ghi thang, bat loi trung P2002 roi
+    sinh lai) -- da chot. Unique de xuat: patientCode, userId, nationalId;
+    BO unique o insuranceNumber/phone (chua chot).
+[ ] Buoc 3 -- cac bang sang loc tro toi patientId, cac bang xac nhan tro toi
+    Doctor.id (hien van tro toi User.id; Doctor.fullName va User.fullName
+    dang duoc ghi DONG THOI de giu dong bo).
+[x] Encounter (luot kham, 2026-11-19): bang Encounter + enum EncounterStatus
+    (pending_review/completed/cancelled) + EncounterSource (clinic/online).
+    Co lam sang (HbA1c, HA, nhan ap, thi luc...) va ket luan chung.
+[x] EncounterImage (kind fundus/external_eye, eye left/right/unknown,
+    cloudUrl, quality) + ham sinh ma "CK-XXXXXX" (lib/server/encounter-code.ts,
+    dung chung record-code.ts voi ma BN-).
+[x] 5 bang sang loc co encounterId (Cascade) + imageId (SetNull); bang
+    AmdReview + API /api/doctor/reviews/amd/[screeningId]; Encounter.services.
+[x] API: POST /api/doctor/encounters (tao luot kham + chay dich vu),
+    PATCH /api/doctor/encounters/[id] (conclude/cancel/reopen),
+    GET /api/doctor/patients?q= (tim benh nhan cu).
+    Luu y: anh test 2026-11-19 con nam tren Cloudinary fundas/raw.
+[x] Luong moi (2026-11-19): Ca moi = 3 buoc (benh nhan cu/moi -> lam sang
+    + chi dinh -> xac nhan), KHONG anh. Trang /doctor/encounters/[id]: upload
+    anh theo o (day mat MP/MT, mat ngoai), bam "Chay phan tich" (dialog tien
+    trinh, moi viec = 1 dich vu x 1 anh), chan doan tung dich vu bang cac form
+    xac nhan co san (+ AmdConfirmationForm), ket luan luot kham.
+    Status EncounterStatus: in_progress/completed/cancelled.
+[x] Ket luan luot kham (2026-11-19): trang rieng /doctor/encounters/[id]/conclude
+    -- chan doan, don thuoc (bang Medication = danh muc thuoc, seed bang
+    scripts/seed-medications.mjs, 24 thuoc mau; PrescriptionItem = dong thuoc,
+    co the ngoai danh muc), hen tai kham (khoang + ngay), loi dan, ket luan
+    chung. Luu nhap / Hoan tat; KHONG bat buoc chan doan tung dich vu.
+    Encounter them: diagnosis, advice, followUpDate.
+    Chua co: in don thuoc, trang quan ly danh muc thuoc.
+[ ] Chua sua duoc lam sang tren trang luot kham (API action "update" da co).
+[ ] Code cu khong con dung: /api/doctor/cases, trang /doctor/case/[id]
+    (ca DR cu), lib/doctor createNewCase da xoa.
+[ ] Anh test 2026-11-19 (3 anh) con tren Cloudinary fundas/raw.
+[ ] Benh nhan tu sang loc online chua tao Encounter (source=online).
+[ ] /doctor KHONG co role gate (ai cung vao duoc) va Doctor.isVerified chua
+    duoc kiem tra o dau ca -- can lam truoc khi cho bac si that dung.
+[ ] Chua co trang/luong admin nao de duyet bac si (isVerified) hay khoa
+    tai khoan (isActive) -- hien chi sua truc tiep trong DB.
+
+
+9. TRANG /patient/history -- "LICH SU KHAM" (huong A, lam 2026-11-17)
+----------------------------------------------------------
+[x] Dong thoi gian theo lan kham (moi lan sang loc = 1 muc), gom theo thang,
+    loc theo benh / trang thai (da xac nhan, cho bac si) / nam. Moi muc: ket
+    qua AI dat canh ket luan bac si, ghi chu + tai kham / huong xu ly, chi so
+    lam sang (HbA1c, huyet ap, so nam tieu duong) neu kham tai co so, anh.
+    Code: web/src/lib/server/patient-history.ts,
+          web/src/components/patient/history-timeline.tsx,
+          web/src/app/patient/(workspace)/history/page.tsx
+[ ] CHUA KIEM TRA voi du lieu that -- tai khoan test chua co lan sang loc nao,
+    moi chi thay trang thai trong. Can sang loc vai anh + bac si xac nhan.
+[ ] "Kham tai co so" hien chi doan bang viec Scan co du lieu lam sang (nhap
+    tu /doctor/new-case). Nen co truong ro rang (Encounter.origin / facility).
+
+HUONG PHAT TRIEN SAU (can them bang moi -- dot thiet ke DB tiep theo):
+[ ] Encounter (lan kham): ngay, co so kham, bac si, ly do kham, CHAN DOAN
+    (ICD-10), gom nhieu lan sang loc trong cung 1 lan kham.
+[ ] Treatment / Prescription: don thuoc, thu thuat (laser, tiem anti-VEGF...)
+    -> moi co du chu "kham VA CHUA benh".
+[ ] Appointment: lich hen tai kham that (hien chi tinh "tai kham du kien"
+    tu followUp cua bac si).
+[ ] AmdReview: bac si chua xac nhan duoc ket qua AMD (timeline hien "Chua ho
+    tro bac si xac nhan").
+[ ] Tab "Theo benh" (huong B): tien trien tung benh qua cac lan, dua lai
+    bieu do tien trien DR (components/history/progression-chart.tsx).
+[ ] Xuat/in lich su kham (PDF) de mang di kham.
+
+DON DEP: cac component cua trang lich su cu KHONG CON DUNG o trang nay:
+  components/history/{history-overview,insight-rail,insight-dialog,scan-card}.tsx
+  components/{multidisease/screening-history-card,glaucoma/glaucoma-history-card,
+              amd/amd-history-card,cataract/cataract-history-card}.tsx
+  (progression-chart, insight-items, format van con file khac import) --
+  giu lai neu lam tab "Theo benh", hoac xoa.

@@ -8,7 +8,7 @@ NOTE: n=10 is far too small to be a real accuracy measurement -- this only
 confirms the engine runs without crashing. It also confirms whether the
 eye-ROI auto-crop actually FIRES on these images (expected: NO, since they
 are already tight close-up crops with little/no surrounding face for the
-face detector to key off of -- see inference/cataract_engine.py docstring).
+face detector to key off of -- see inference/models/cataract/engine.py docstring).
 
 Usage:
     .venv\\Scripts\\python scripts\\validate_cataract.py
@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from inference.cataract_engine import CataractEngine  # noqa: E402
+from inference.models.cataract.engine import CataractEngine  # noqa: E402
 
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "cataract_test"
 

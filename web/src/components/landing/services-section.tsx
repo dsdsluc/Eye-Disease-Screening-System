@@ -1,84 +1,130 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { motion } from "motion/react";
+import {
+  Aperture,
+  Crosshair,
+  Eye,
+  Focus,
+  Layers,
+  ScanEye,
+  ScanFace,
+  Stethoscope,
+  type LucideIcon,
+} from "lucide-react";
 
-// tone drives the badge color and CTA copy: "live" = fully supported,
-// "beta" = fully wired (real model, real persistence) but explicitly
-// lower-confidence -- the status string says so with the actual number
-// (e.g. ~62%) rather than a vague "thử nghiệm" that could read as "not
-// really built yet", and the dot stays gold, not green, so the homepage
-// doesn't overstate confidence before the visitor even reaches the feature
-// page's own disclaimer -- "auto" = live but runs automatically inside
-// another flow, no standalone page to link to -- "soon" = not built yet.
-const SERVICES = [
+import { FeatureCard } from "@/components/landing/feature-card";
+
+// tone drives the status line's color, independently of each card's own
+// accent: "live" = fully supported (green); "beta" = fully wired (real model,
+// real persistence) but explicitly lower-confidence or not independently
+// validated -- gold, not green, so the homepage never overstates confidence
+// before the visitor reaches the feature page's own disclaimer (glaucoma/
+// multidisease carry their real measured number, cataract/AMD have no
+// real-world number to show yet); "auto" = live but runs inside another flow,
+// no page of its own; "soon" = not built yet (muted card, no link).
+type Tone = "live" | "beta" | "auto" | "soon";
+
+const TONE_COLOR: Record<Tone, string> = {
+  live: "var(--color-sev-0)",
+  beta: "var(--color-gold-deep)",
+  auto: "var(--color-sev-0)",
+  soon: "var(--muted-foreground)",
+};
+
+type Service = {
+  title: string;
+  body: string;
+  status: string;
+  tone: Tone;
+  icon: LucideIcon;
+  color: string;
+  href?: string;
+  cta?: string;
+};
+
+// Ordered as a 4 x 2 grid on desktop: row 1 = the four main screens, row 2 =
+// AMD plus the supporting/upcoming features. Copy kept to one short line each
+// so every card in a row ends up the same height.
+const SERVICES: Service[] = [
   {
-    title: "Sàng lọc võng mạc tiểu đường",
-    body: "Tải ảnh đáy mắt, nhận mức độ bệnh (thang 0-4) trong vài giây, kèm diễn giải hỗ trợ đọc ảnh từ AI.",
+    title: "Võng mạc tiểu đường",
+    body: "Phân độ bệnh 0–4 từ ảnh đáy mắt trong vài giây, kèm mức đồng thuận giữa các mô hình.",
     status: "Đang hoạt động",
     tone: "live",
+    icon: ScanEye,
+    color: "var(--color-gold-deep)",
     href: "/upload",
+    cta: "Sàng lọc ngay",
   },
   {
     title: "Sàng lọc đa bệnh",
-    body: "Một ảnh đáy mắt, đối chiếu nhanh với 8 nhóm bệnh lý mắt thường gặp (tiểu đường, tăng nhãn áp, đục thủy tinh thể...).",
-    status: "Độ chính xác ~62%",
+    body: "Một ảnh đáy mắt, đối chiếu nhanh với 8 nhóm bệnh mắt thường gặp.",
+    status: "Thử nghiệm · ~62%",
     tone: "beta",
+    icon: Layers,
+    color: "var(--color-maroon-deep)",
     href: "/multidisease",
+    cta: "Sàng lọc ngay",
   },
   {
-    title: "Sàng lọc tăng nhãn áp",
-    body: "Mô hình chuyên biệt cho glaucoma, tự động khoanh vùng đĩa thị giác trước khi phân tích — tách riêng khỏi sàng lọc đa bệnh vì đây là mô hình và số liệu riêng.",
-    status: "Độ chính xác ~77%",
+    title: "Tăng nhãn áp",
+    body: "Tự khoanh vùng đĩa thị trước khi phân tích bằng mô hình chuyên biệt.",
+    status: "Thử nghiệm · ~77%",
     tone: "beta",
+    icon: Eye,
+    color: "var(--color-teal-deep)",
     href: "/glaucoma",
+    cta: "Sàng lọc ngay",
   },
   {
-    title: "Sàng lọc đục thủy tinh thể",
-    body: "Chụp ảnh cận mặt/mắt (không phải ảnh đáy mắt), mô hình tự động nhận diện khuôn mặt và khoanh vùng mắt trước khi phân tích.",
-    status: "Đang hoạt động",
-    tone: "live",
+    title: "Đục thủy tinh thể",
+    body: "Chỉ cần ảnh chụp cận mắt bằng điện thoại, không cần ảnh đáy mắt.",
+    status: "Thử nghiệm",
+    tone: "beta",
+    icon: ScanFace,
+    color: "var(--color-sev-1)",
     href: "/cataract",
+    cta: "Sàng lọc ngay",
   },
   {
-    title: "Sàng lọc thoái hóa điểm vàng",
-    body: "Mô hình chuyên biệt cho AMD, tự động cân chỉnh sáng và tương phản ảnh trước khi phân tích để khớp với cách dữ liệu huấn luyện đã được xử lý.",
-    status: "Đang hoạt động",
-    tone: "live",
+    title: "Thoái hóa điểm vàng",
+    body: "Tự cân chỉnh sáng và tương phản ảnh trước khi phân tích vùng hoàng điểm.",
+    status: "Thử nghiệm",
+    tone: "beta",
+    icon: Focus,
+    color: "var(--color-sev-3)",
     href: "/amd",
+    cta: "Sàng lọc ngay",
   },
   {
     title: "Kiểm tra chất lượng ảnh",
-    body: "Tự động phát hiện ảnh mờ, thiếu sáng ngay khi tải ảnh lên sàng lọc võng mạc tiểu đường, giảm sai số do ảnh chụp kém.",
-    status: "Tự động khi tải ảnh",
+    body: "Cảnh báo ảnh mờ, thiếu sáng ngay khi sàng lọc võng mạc tiểu đường.",
+    status: "Tự động",
     tone: "auto",
+    icon: Aperture,
+    color: "var(--color-sev-0)",
+  },
+  {
+    title: "Bác sĩ xác nhận",
+    body: "Bác sĩ xem lại kết quả AI và để lại ghi chú ngay trong lịch sử của bạn.",
+    status: "Đang hoạt động",
+    tone: "live",
+    icon: Stethoscope,
+    color: "var(--foreground)",
+    href: "/patient/history",
+    cta: "Xem lịch sử",
   },
   {
     title: "Khoanh vùng tổn thương",
-    body: "Định vị chi tiết vi phình mạch, xuất huyết, xuất tiết trên ảnh — hỗ trợ bác sĩ khoanh vùng cần chú ý.",
+    body: "Định vị vi phình mạch, xuất huyết, xuất tiết ngay trên ảnh.",
     status: "Sắp ra mắt",
     tone: "soon",
+    icon: Crosshair,
+    color: "var(--muted-foreground)",
   },
-  {
-    title: "Tư vấn cùng bác sĩ",
-    body: "Kết nối kết quả sàng lọc AI với bác sĩ chuyên khoa mắt để theo dõi và điều trị.",
-    status: "Sắp ra mắt",
-    tone: "soon",
-  },
-] as const;
-
-const TONE_DOT: Record<(typeof SERVICES)[number]["tone"], string> = {
-  live: "bg-sev-0",
-  beta: "bg-gold-deep",
-  auto: "bg-sev-0",
-  soon: "bg-muted-foreground/50",
-};
-
-const TONE_CTA: Partial<Record<(typeof SERVICES)[number]["tone"], string>> = {
-  live: "Dùng thử →",
-  beta: "Xem thử →",
-};
+];
 
 export function ServicesSection() {
   return (
@@ -101,52 +147,33 @@ export function ServicesSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.5, delay: 0.05 }}
-          className="max-w-xl text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
+          className="text-2xl leading-snug font-semibold tracking-tight text-foreground sm:text-3xl"
         >
           Một điểm chăm sóc cho đôi mắt, không chỉ một phép đo.
         </motion.h2>
 
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {SERVICES.map((service, i) => {
-            const clickable = "href" in service;
-            const dimmed = service.tone === "soon";
-            const cta = TONE_CTA[service.tone];
-            const card = (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.5, delay: i * 0.08 }}
-                whileHover={clickable ? { y: -4 } : undefined}
-                className={
-                  "h-full rounded-3xl border border-border/60 bg-card/80 px-6 py-6 backdrop-blur-xl transition-shadow " +
-                  (dimmed ? "opacity-70" : "glossy shadow-bubble hover:shadow-xl hover:shadow-black/10")
-                }
-              >
-                <div className="flex items-center gap-2">
-                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${TONE_DOT[service.tone]}`} />
-                  <span className="font-condensed text-[10px] uppercase tracking-wider text-muted-foreground">
-                    {service.status}
-                  </span>
-                </div>
-                <h3 className="mt-3 text-lg font-semibold text-foreground">{service.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{service.body}</p>
-                {cta && (
-                  <span className="mt-4 inline-block font-condensed text-xs uppercase tracking-wider text-teal-deep">
-                    {cta}
-                  </span>
-                )}
-              </motion.div>
-            );
-
-            return clickable && "href" in service ? (
-              <Link key={service.title} href={service.href} className="block">
-                {card}
-              </Link>
-            ) : (
-              <div key={service.title}>{card}</div>
-            );
-          })}
+        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {SERVICES.map((service, i) => (
+            <motion.div
+              key={service.title}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.5, delay: 0.05 * i }}
+            >
+              <FeatureCard
+                icon={service.icon}
+                color={service.color}
+                status={service.status}
+                statusColor={TONE_COLOR[service.tone]}
+                title={service.title}
+                body={service.body}
+                href={service.href}
+                cta={service.cta}
+                dimmed={service.tone === "soon"}
+              />
+            </motion.div>
+          ))}
         </div>
       </div>
     </section>

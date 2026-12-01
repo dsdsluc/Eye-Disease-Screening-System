@@ -1,5 +1,5 @@
 """Smoke test for the AMD screening engine (plans/plan_AMD.txt) -- runs
-AmdEngine (gamma+CLAHE enhancement + classifier, inference/amd_engine.py)
+AmdEngine (gamma+CLAHE enhancement + classifier, inference/models/amd/engine.py)
 end-to-end on the 10 sample images exported by plans/Fundas_AMD_Training
 .ipynb's last cell (amd_test/, labels.json has real ground truth from the
 val split).
@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from inference.amd_engine import AmdEngine  # noqa: E402
+from inference.models.amd.engine import AmdEngine  # noqa: E402
 
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "amd_test"
 

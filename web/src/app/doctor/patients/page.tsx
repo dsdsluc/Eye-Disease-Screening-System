@@ -1,8 +1,9 @@
-import { Search, UserRound } from "lucide-react";
+import Link from "next/link";
+import { Search, UserRound, X } from "lucide-react";
 
-import { prisma } from "@/lib/server/prisma";
-import { ScopeFrame } from "@/components/scope-frame";
-import { PatientCard } from "@/components/doctor/patient-card";
+import { prisma } from "@/lib/server/db/prisma";
+import { ScopeFrame } from "@/components/common/media/scope-frame";
+import { PatientCard } from "@/components/doctor/patients/patient-card";
 
 /** "Bệnh nhân" -- same bigger-card upgrade Hàng đợi already got (see
  * queue/page.tsx), not the old thin list-row version, but focused on the
@@ -29,11 +30,19 @@ export default async function DoctorPatientsPage({ searchParams }: { searchParam
     where: {
       role: "patient",
       ...(query
-        ? { OR: [{ fullName: { contains: query, mode: "insensitive" } }, { email: { contains: query, mode: "insensitive" } }] }
+        ? {
+            OR: [
+              { fullName: { contains: query, mode: "insensitive" } },
+              { email: { contains: query, mode: "insensitive" } },
+              { patient: { patientCode: { contains: query, mode: "insensitive" } } },
+              { patient: { phone: { contains: query } } },
+            ],
+          }
         : {}),
     },
     orderBy: { createdAt: "desc" },
     include: {
+      patient: { select: { patientCode: true, phone: true, gender: true, dateOfBirth: true } },
       _count: { select: { scans: true, multidiseaseScreenings: true } },
       scans: { orderBy: { createdAt: "desc" }, take: 1, select: { id: true, createdAt: true } },
       multidiseaseScreenings: { orderBy: { createdAt: "desc" }, take: 1, select: { id: true, createdAt: true } },
@@ -42,21 +51,32 @@ export default async function DoctorPatientsPage({ searchParams }: { searchParam
 
   return (
     <>
-      <div className="flex items-baseline justify-between gap-4 border-b border-border pb-7">
-        <p className="font-condensed text-xs uppercase tracking-[0.25em] text-teal-deep">Fundas · Bàn khám</p>
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Bệnh nhân</h1>
+      {/* Toolbar: count on the left, compact search on the right */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex items-baseline gap-2 text-sm text-muted-foreground">
+          <span className="font-mono text-lg font-semibold text-foreground">{patients.length}</span>
+          bệnh nhân
+          {query && (
+            <>
+              <span>khớp với “{query}”</span>
+              <Link href="/doctor/patients" className="inline-flex items-center gap-1 self-center rounded-full px-2 py-0.5 text-xs text-teal-deep hover:bg-teal-deep/10">
+                <X className="h-3 w-3" strokeWidth={2} />
+                Xóa
+              </Link>
+            </>
+          )}
+        </p>
+        <form action="/doctor/patients" className="relative w-full sm:w-80">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} />
+          <input
+            type="search"
+            name="q"
+            defaultValue={query}
+            placeholder="Tên, email, mã BN hoặc SĐT…"
+            className="h-9 w-full rounded-xl border border-border bg-card pr-3 pl-10 text-sm text-foreground outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          />
+        </form>
       </div>
-
-      <form action="/doctor/patients" className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} />
-        <input
-          type="search"
-          name="q"
-          defaultValue={query}
-          placeholder="Tìm theo tên hoặc email..."
-          className="h-12 w-full rounded-full border border-border bg-card pr-4 pl-11 text-sm text-foreground outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-        />
-      </form>
 
       {patients.length === 0 ? (
         <div className="flex flex-col items-center gap-6 rounded-[2rem] border border-border/60 bg-linear-to-br from-secondary/70 via-background to-background px-6 py-20 text-center sm:rounded-[2.75rem]">
@@ -71,10 +91,7 @@ export default async function DoctorPatientsPage({ searchParams }: { searchParam
         </div>
       ) : (
         <div>
-          <p className="mb-4 font-condensed text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            {patients.length} bệnh nhân{query ? ` khớp với "${query}"` : ""}
-          </p>
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 @3xl:grid-cols-2 @[110rem]:grid-cols-3">
             {patients.map((patient, i) => {
               const latestScan = patient.scans[0] ?? null;
               const latestScreening = patient.multidiseaseScreenings[0] ?? null;
@@ -96,9 +113,9 @@ export default async function DoctorPatientsPage({ searchParams }: { searchParam
                     id: patient.id,
                     fullName: patient.fullName,
                     email: patient.email,
-                    phone: patient.phone,
-                    gender: patient.gender,
-                    dateOfBirth: patient.dateOfBirth ? patient.dateOfBirth.toISOString() : null,
+                    phone: patient.patient?.phone ?? null,
+                    gender: patient.patient?.gender ?? null,
+                    dateOfBirth: patient.patient?.dateOfBirth ? patient.patient.dateOfBirth.toISOString() : null,
                     createdAt: patient.createdAt.toISOString(),
                     scanCount: patient._count.scans,
                     screeningCount: patient._count.multidiseaseScreenings,

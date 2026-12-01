@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { prisma } from "@/lib/server/prisma";
-import { getSessionUser, hashPassword, verifyPassword } from "@/lib/server/auth";
+import { prisma } from "@/lib/server/db/prisma";
+import { getSessionUser, hashPassword, verifyPassword } from "@/lib/server/auth/auth";
 
 export async function POST(req: Request) {
   const session = await getSessionUser();

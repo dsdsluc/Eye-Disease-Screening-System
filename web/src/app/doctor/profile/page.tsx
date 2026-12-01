@@ -1,6 +1,6 @@
-import { prisma } from "@/lib/server/prisma";
-import { getSessionUser } from "@/lib/server/auth";
-import { DoctorProfileView } from "@/components/doctor/doctor-profile-view";
+import { prisma } from "@/lib/server/db/prisma";
+import { getSessionUser } from "@/lib/server/auth/auth";
+import { DoctorProfileView } from "@/components/doctor/profile/doctor-profile-view";
 
 /** "Hồ sơ bác sĩ" -- shows whoever is logged in as a doctor; /doctor stays
  * public for now (no role gate, per the layout's own comment), so a
@@ -13,17 +13,16 @@ import { DoctorProfileView } from "@/components/doctor/doctor-profile-view";
  * back a profile that isn't the viewer's own. */
 export default async function DoctorProfilePage() {
   const session = await getSessionUser();
+  // CV fields + phone live on the Doctor table (`doctor.doctor`, null until
+  // the doctor first saves a profile); name/email still come from User.
   const doctor =
     session?.role === "doctor"
-      ? await prisma.user.findUnique({ where: { id: session.id } })
-      : await prisma.user.findFirst({ where: { role: "doctor" } });
+      ? await prisma.user.findUnique({ where: { id: session.id }, include: { doctor: true } })
+      : await prisma.user.findFirst({ where: { role: "doctor" }, include: { doctor: true } });
+  const cv = doctor?.doctor;
 
   return (
     <>
-      <div className="flex items-baseline justify-between gap-4 border-b border-border pb-7">
-        <p className="font-condensed text-xs uppercase tracking-[0.25em] text-teal-deep">Fundas · Bàn khám</p>
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Hồ sơ bác sĩ</h1>
-      </div>
 
       {doctor ? (
         <DoctorProfileView
@@ -32,15 +31,16 @@ export default async function DoctorProfilePage() {
             id: doctor.id,
             fullName: doctor.fullName,
             email: doctor.email,
-            phone: doctor.phone,
-            title: doctor.title,
-            specialty: doctor.specialty,
-            licenseNumber: doctor.licenseNumber,
-            hospital: doctor.hospital,
-            yearsOfExperience: doctor.yearsOfExperience,
-            education: doctor.education,
-            bio: doctor.bio,
-            avatarUrl: doctor.avatarUrl,
+            phone: cv?.phone ?? null,
+            title: cv?.title ?? null,
+            specialty: cv?.specialty ?? null,
+            licenseNumber: cv?.licenseNumber ?? null,
+            hospital: cv?.hospital ?? null,
+            yearsOfExperience: cv?.yearsOfExperience ?? null,
+            education: cv?.education ?? null,
+            bio: cv?.bio ?? null,
+            avatarUrl: cv?.avatarUrl ?? null,
+            isVerified: cv?.isVerified ?? false,
             createdAt: doctor.createdAt.toISOString(),
           }}
         />

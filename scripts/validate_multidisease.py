@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from inference.multidisease_engine import MultiDiseaseEngine  # noqa: E402
+from inference.models.multidisease.engine import MultiDiseaseEngine  # noqa: E402
 
 TEST_IMAGES_DIR = Path(__file__).resolve().parent.parent / "test_images"
 
