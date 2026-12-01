@@ -266,6 +266,44 @@ export async function screenAmd(buffer: Buffer, filename: string, opts?: FundusC
   return res.json();
 }
 
+// --- /screen: several fundus tasks on ONE photo (inference/routers/screening.py)
+// The CLIP gate + QuickQual run once instead of once per task, and the photo
+// is uploaded once. Partial failure is normal: a task that couldn't run is in
+// `errors` (503 model not loaded / 400 unreadable / 504 timeout) and its own
+// key is null. The call only throws when the photo isn't a fundus photo or
+// when EVERY task failed.
+
+export type FundusService = "dr" | "multidisease" | "glaucoma" | "amd";
+
+type WithoutQuality<T> = Omit<T, "quality">;
+
+export type ScreenServerResult = {
+  services: FundusService[];
+  quality: QualityInfo | null;
+  dr: WithoutQuality<PredictResult> | null;
+  multidisease: WithoutQuality<MultiDiseaseServerResult> | null;
+  glaucoma: WithoutQuality<GlaucomaServerResult> | null;
+  amd: WithoutQuality<AmdServerResult> | null;
+  errors: Partial<Record<FundusService, { status: number; detail: string }>>;
+};
+
+export async function screenFundus(
+  buffer: Buffer,
+  filename: string,
+  services: FundusService[],
+  opts?: FundusCallOptions
+): Promise<ScreenServerResult> {
+  const url = new URL(`${INFERENCE_URL}/screen`);
+  url.searchParams.set("services", services.join(","));
+  if (opts?.skipQuality) url.searchParams.set("skip_quality", "true");
+  const res = await inferenceFetch(url, {
+    method: "POST",
+    body: toFormData(buffer, filename),
+  });
+  if (!res.ok) return throwInferenceError(res);
+  return res.json();
+}
+
 // First half of the confirm-before-classify flow (plans/archetechture.txt):
 // runs the CLIP modality gate + YuNet eye-crop ONLY, no classification yet --
 // lets web/'s /cataract page show the user the actual crop and get a

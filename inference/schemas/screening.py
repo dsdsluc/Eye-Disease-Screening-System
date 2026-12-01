@@ -14,11 +14,18 @@ class QualityInfo(BaseModel):
     probs: dict[str, float]
 
 
-class PredictResponse(BaseModel):
+# Each fundus task has a *Result (the model output alone, reused by /screen)
+# and a *Response (Result + the quality check, for the single-task endpoint).
+
+
+class DrResult(BaseModel):
     grade: int
     score: float
     backbone_scores: dict[str, float]
     per_fold_scores: dict[str, list[float]]
+
+
+class PredictResponse(DrResult):
     quality: QualityInfo | None = None
 
 
@@ -42,13 +49,16 @@ class DiseaseProb(BaseModel):
     prob: float
 
 
-class MultiDiseaseResponse(BaseModel):
+class MultiDiseaseResult(BaseModel):
     top_label: str
     top_prob: float
     top3: list[DiseaseProb]
     probs: dict[str, float]
     model_version: str
     is_experimental: bool
+
+
+class MultiDiseaseResponse(MultiDiseaseResult):
     quality: QualityInfo | None = None
 
 
@@ -57,21 +67,52 @@ class OpticDiscCenter(BaseModel):
     y: float
 
 
-class GlaucomaResponse(BaseModel):
+class GlaucomaResult(BaseModel):
     label: str
     prob_glaucoma: float
     optic_disc_center: OpticDiscCenter
     model_version: str
     is_experimental: bool
+
+
+class GlaucomaResponse(GlaucomaResult):
     quality: QualityInfo | None = None
 
 
-class AmdResponse(BaseModel):
+class AmdResult(BaseModel):
     label: str
     prob_amd: float
     model_version: str
     is_experimental: bool
+
+
+class AmdResponse(AmdResult):
     quality: QualityInfo | None = None
+
+
+# --- /screen: one fundus photo, several tasks ------------------------------------
+
+FundusService = Literal["dr", "multidisease", "glaucoma", "amd"]
+FUNDUS_SERVICES: tuple[str, ...] = ("dr", "multidisease", "glaucoma", "amd")
+
+
+class ServiceError(BaseModel):
+    """Why one task of a /screen call produced no result (HTTP-style status:
+    503 model not loaded, 400 image unreadable for it, 504 timeout)."""
+    status: int
+    detail: str
+
+
+class ScreenResponse(BaseModel):
+    """Every requested task appears exactly once: under its own key when it
+    succeeded, in `errors` when it didn't. Tasks not requested stay null."""
+    services: list[FundusService]
+    quality: QualityInfo | None = None
+    dr: DrResult | None = None
+    multidisease: MultiDiseaseResult | None = None
+    glaucoma: GlaucomaResult | None = None
+    amd: AmdResult | None = None
+    errors: dict[str, ServiceError] = {}
 
 
 CataractSide = Literal["image_left", "image_right", "whole"]
