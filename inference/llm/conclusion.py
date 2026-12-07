@@ -90,8 +90,9 @@ QUY TẮC BẮT BUỘC:
   hậu tố " (AI gợi ý, chưa xác nhận)". Kết quả "Bình thường" thì ghi ngắn gọn hoặc gộp lại.
 - conclusion: KHÔNG khẳng định kết quả chưa xác nhận; chỉ nói "AI gợi ý ..., cần đánh giá
   thêm". Ưu tiên kết quả bác sĩ đã xác nhận khi có mâu thuẫn.
-- Nếu kết quả AI MÂU THUẪN với chỉ số lâm sàng (vd AI gợi ý glaucoma nhưng nhãn áp trong giới
-  hạn bình thường ≤ 21 mmHg), nêu rõ mâu thuẫn đó trong cautions.
+- Khi dữ liệu chưa đủ hoặc có điểm cần đối chiếu giữa kết quả AI và chỉ số lâm sàng, nêu rõ giới
+  hạn đó trong cautions và đề nghị bác sĩ đánh giá thêm. KHÔNG tự loại trừ hay khẳng định bệnh từ
+  một chỉ số (vd nhãn áp trong giới hạn bình thường KHÔNG loại trừ glaucoma).
 - cautions: kết quả chưa xác nhận, ảnh chất lượng kém (nói rõ ảnh nào), dữ liệu thiếu.
 - KHÔNG kê thuốc, KHÔNG nêu tên thuốc hay liều dùng (bác sĩ tự kê ở phần đơn thuốc).
 - KHÔNG đưa ra ngưỡng hay phác đồ ngoài thông lệ chung; nếu cần khám chuyên khoa / xét nghiệm
@@ -99,9 +100,11 @@ QUY TẮC BẮT BUỘC:
 - Lời dặn viết cho bệnh nhân, câu ngắn, dễ hiểu. Có thể nhắc kiểm soát đường huyết / huyết áp
   nếu chỉ số tương ứng cao.
 - follow_up chọn đúng một trong: {", ".join(FOLLOW_UP_OPTIONS)}. Mức bệnh càng nặng / càng
-  nhiều kết quả bất thường thì tái khám càng sớm.
+  nhiều kết quả bất thường thì tái khám càng sớm. Đây chỉ là đề xuất để bác sĩ phê duyệt.
 - Viết tiếng Việt, văn phong y khoa, ngắn gọn."""
     out = _structured([{"role": "user", "content": prompt}], "encounter_draft", _SCHEMA)
-    # The model sometimes keeps a numbered list on one line -- one item per line.
-    out["diagnosis"] = re.sub(r"\s+(?=\d+\.\s)", "\n", out["diagnosis"].strip())
+    # The model sometimes writes a literal "\n" instead of a line break, or keeps
+    # a numbered list on one line -- normalise to one item per line.
+    diagnosis = out["diagnosis"].replace("\\n", "\n").strip()
+    out["diagnosis"] = re.sub(r"\s+(?=\d+\.\s)", "\n", diagnosis)
     return out

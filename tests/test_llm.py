@@ -75,3 +75,84 @@ def test_encounter_draft_sends_structured_data_only(client, monkeypatch):
     assert r.status_code == 200
     assert seen["patient"] == {"age": 60, "sex": "female"}
     assert seen["findings"][0]["source"] == "ai"
+
+
+# --- output checks (reviewer note 3.5: schema-valid != usable) ---------------
+
+class _Msg:
+    def __init__(self, content, refusal=None):
+        self.content, self.refusal = content, refusal
+
+
+class _Choice:
+    def __init__(self, content, finish="stop", refusal=None):
+        self.message, self.finish_reason = _Msg(content, refusal), finish
+
+
+class _FakeOpenAI:
+    """Returns the queued answers in order; records every request."""
+
+    def __init__(self, *answers):
+        self.answers, self.requests = list(answers), []
+        self.chat = self
+        self.completions = self
+
+    def create(self, **kw):
+        self.requests.append(kw)
+        answer = self.answers.pop(0)
+
+        class R:
+            choices = [answer]
+        return R
+
+
+@pytest.fixture
+def fake_openai(monkeypatch):
+    def install(*answers):
+        fake = _FakeOpenAI(*answers)
+        monkeypatch.setattr(llm, "_get_client", lambda: fake)
+        return fake
+    return install
+
+
+GOOD_REPORT = '{"summary": "Hệ thống AI đánh giá mức 2.", "attention_points": ["Xem kỹ ranh giới."]}'
+
+
+@pytest.mark.parametrize("choice, message", [
+    (_Choice(None, refusal="no"), "từ chối"),
+    (_Choice('{"summary": "x"', finish="length"), "bị cắt"),
+    (_Choice(""), "rỗng"),
+    (_Choice("not json"), "JSON không hợp lệ"),
+    (_Choice('{"summary": "x"}'), "thiếu trường"),
+])
+def test_unusable_llm_answer_is_502_not_500(client, fake_openai, choice, message):
+    fake_openai(choice)
+    r = client.post("/llm/dr-report", json=REPORT, headers=AUTH)
+    assert r.status_code == 502
+    assert message in r.json()["detail"]
+
+
+def test_report_retries_once_when_it_calls_agreement_accuracy(client, fake_openai):
+    bad = '{"summary": "Độ đồng thuận cao cho thấy kết quả chính xác.", "attention_points": []}'
+    fake = fake_openai(_Choice(bad), _Choice(GOOD_REPORT))
+    r = client.post("/llm/dr-report", json=REPORT, headers=AUTH)
+    assert r.status_code == 200
+    assert r.json()["summary"] == "Hệ thống AI đánh giá mức 2."
+    assert len(fake.requests) == 2
+    assert "vi phạm quy tắc" in fake.requests[1]["messages"][-1]["content"]
+
+
+def test_negated_agreement_sentence_is_allowed(client, fake_openai):
+    ok = '{"summary": "Độ đồng thuận cao không có nghĩa là kết quả chính xác.", "attention_points": []}'
+    fake = fake_openai(_Choice(ok))
+    assert client.post("/llm/dr-report", json=REPORT, headers=AUTH).status_code == 200
+    assert len(fake.requests) == 1
+
+
+def test_clinical_explanation_naming_lesions_twice_is_rejected(client, fake_openai):
+    bad = '{"findings": ["Vùng đỏ cạnh hoàng điểm gợi ý xuất huyết."], "reasoning": "x"}'
+    fake_openai(_Choice(bad), _Choice(bad))
+    body = {**REPORT, "heatmap_data_uri": "data:image/png;base64,AAAA"}
+    r = client.post("/llm/dr-clinical-explanation", json=body, headers=AUTH)
+    assert r.status_code == 502
+    assert "tổn thương" in r.json()["detail"]

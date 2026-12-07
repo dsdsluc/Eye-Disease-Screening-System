@@ -7,15 +7,26 @@ given -- it never invents thresholds, a treatment plan or a diagnosis.
 CLINICAL_GUIDANCE below is the deterministic source of truth for
 grade -> label / follow-up; the model never decides those.
 
-Inputs are structured OUTPUTS of the models (grade, score, per-backbone
-scores) -- and, for the clinical explanation only, the Grad-CAM overlay
-image. Nothing here reads patient identity.
+What each function sends to OpenAI (reviewer note 3.1 -- keep in sync with
+the report's LLM table):
+  generate_report                 grade, score, per-backbone scores -> facts
+                                  computed HERE (label, agreement band,
+                                  borderline); no image.
+  generate_clinical_explanation   grade, score, backbone spread AND the
+                                  Grad-CAM overlay (a 512px PNG of the fundus
+                                  photo with the heatmap on it) -- the only
+                                  call that sends an image.
+  conclusion.draft_conclusion     structured results + clinical readings +
+                                  age/sex; no image (inference/llm/conclusion.py).
+Nothing here sends a patient's name, code or contact details.
 
 Config: OPENAI_API_KEY (+ optional OPENAI_MODEL, default gpt-4o-mini) from
 the environment / repo-root .env (loaded in inference/core/config.py).
 """
 import json
+import logging
 import os
+import re
 
 from openai import OpenAI
 
@@ -24,6 +35,8 @@ from inference.core.config import BEST_THRESHOLDS
 from inference.core.settings import LLM_TIMEOUT_SECONDS
 
 MODEL = os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
+
+logger = logging.getLogger("fundas.inference")
 
 _client: OpenAI | None = None
 
@@ -81,16 +94,94 @@ def _spread(backbone_scores: dict[str, float]) -> float:
     return (max(values) - min(values)) if values else 0.0
 
 
+class LlmBadOutput(RuntimeError):
+    """The LLM answered, but the answer can't be used (refused, cut off,
+    not JSON, or breaks a content rule) -- the endpoint maps this to 502 so
+    the UI shows "no AI draft" instead of half a draft."""
+
+
 def _structured(messages: list, name: str, schema: dict) -> dict:
+    """One JSON-schema call. A schema-valid answer is NOT a correct answer
+    (the content can still be wrong) -- callers add their own content checks
+    (_check_text) and the doctor reviews everything; this only guarantees the
+    shape, and turns every way the call can come back unusable into
+    LlmBadOutput rather than a crash or a silently truncated draft."""
     response = _get_client().chat.completions.create(
         model=MODEL,
         messages=messages,
         response_format={"type": "json_schema", "json_schema": {"name": name, "schema": schema, "strict": True}},
     )
-    content = response.choices[0].message.content
+    choice = response.choices[0]
+    if getattr(choice.message, "refusal", None):
+        raise LlmBadOutput(f"LLM từ chối trả lời: {choice.message.refusal}")
+    if choice.finish_reason == "length":
+        raise LlmBadOutput("Câu trả lời của LLM bị cắt giữa chừng (quá giới hạn độ dài).")
+    content = choice.message.content
     if not content:
-        raise RuntimeError("OpenAI trả về nội dung rỗng")
-    return json.loads(content)
+        raise LlmBadOutput("LLM trả về nội dung rỗng.")
+    try:
+        out = json.loads(content)
+    except json.JSONDecodeError as e:
+        raise LlmBadOutput(f"LLM trả về JSON không hợp lệ: {e}") from e
+    missing = [k for k in schema.get("required", []) if k not in out]
+    if missing:
+        raise LlmBadOutput(f"LLM thiếu trường bắt buộc: {', '.join(missing)}")
+    return out
+
+
+def _flatten(value) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        return "\n".join(_flatten(v) for v in value)
+    if isinstance(value, dict):
+        return "\n".join(_flatten(v) for v in value.values())
+    return ""
+
+
+def _check_text(out: dict, forbidden: dict[str, str]) -> list[str]:
+    """Rule violations in an LLM answer: the label of every forbidden
+    pattern found (case-insensitive) anywhere in its text."""
+    text = _flatten(out).lower()
+    return [label for pattern, label in forbidden.items() if re.search(pattern, text)]
+
+
+def _structured_checked(messages: list, name: str, schema: dict, forbidden: dict[str, str]) -> dict:
+    """_structured + a content check, one retry with the violation named,
+    then LlmBadOutput -- out-of-scope text is never passed on to the doctor."""
+    out = _structured(messages, name, schema)
+    violations = _check_text(out, forbidden)
+    if not violations:
+        return out
+    logger.warning("LLM %s broke content rules (%s); retrying once", name, ", ".join(violations))
+    retry = messages + [
+        {"role": "assistant", "content": json.dumps(out, ensure_ascii=False)},
+        {
+            "role": "user",
+            "content": "Câu trả lời vi phạm quy tắc: " + "; ".join(violations)
+            + ". Viết lại toàn bộ, tuân thủ đúng các quy tắc đã nêu.",
+        },
+    ]
+    out = _structured(retry, name, schema)
+    violations = _check_text(out, forbidden)
+    if violations:
+        raise LlmBadOutput("Câu trả lời của LLM vượt phạm vi cho phép: " + "; ".join(violations))
+    return out
+
+
+# Rules the prompts state, enforced in code (reviewer note 3.4/3.5): the
+# Grad-CAM can't identify lesions, agreement isn't accuracy, nothing here
+# is a diagnosis. Patterns are on lower-cased Vietnamese text.
+_NO_DIAGNOSIS = {
+    r"(?<!không )được chẩn đoán": "không được khẳng định bệnh nhân được chẩn đoán",
+}
+_NO_AGREEMENT_AS_ACCURACY = {
+    r"đồng thuận(?:(?!không|chưa)[^.\n]){0,60}(chính xác|đáng tin)": "không được coi độ đồng thuận là bằng chứng chính xác",
+}
+_NO_LESION_NAMES = {
+    r"vi phình|xuất huyết|xuất tiết|tân mạch|phù hoàng điểm|microaneurysm|hemorrhage|exudate|neovascul":
+        "không được gọi tên loại tổn thương từ bản đồ nhiệt",
+}
 
 
 # --- 1. Report: numbers only, never sees the image ---------------------------
@@ -169,9 +260,14 @@ YÊU CẦU:
 - attention_points: 1-3 ý, mỗi ý suy ra TRỰC TIẾP từ một nhận định ở trên (vd độ đồng thuận
   thấp -> cần xem kỹ; sát ranh giới -> cân nhắc cả mức bên cạnh). Không lặp lại y nguyên summary.
 - KHÔNG thêm số liệu, ngưỡng, phác đồ hay bệnh nào không có ở trên. KHÔNG nhắc tên mô hình/kiến trúc.
+- Độ đồng thuận chỉ cho biết các mô hình thành phần cho kết quả giống nhau hay không; các mô hình
+  có thể cùng sai. KHÔNG viết rằng đồng thuận cao cho thấy kết quả chính xác hay đáng tin cậy.
 - KHÔNG gọi đây là "chẩn đoán" hay viết "bệnh nhân được chẩn đoán/mắc" -- đây là KẾT QUẢ SÀNG LỌC
   CỦA AI; viết "hệ thống AI đánh giá ..." hoặc "kết quả sàng lọc cho thấy ..."."""
-    out = _structured([{"role": "user", "content": prompt}], "dr_report", _REPORT_SCHEMA)
+    out = _structured_checked(
+        [{"role": "user", "content": prompt}], "dr_report", _REPORT_SCHEMA,
+        {**_NO_DIAGNOSIS, **_NO_AGREEMENT_AS_ACCURACY, **_NO_LESION_NAMES},
+    )
     return {
         "grade": grade,
         "label": guidance["label"],
@@ -192,16 +288,15 @@ _CLINICAL_SCHEMA = {
             "items": {"type": "string"},
             "description": (
                 "Từng quan sát riêng biệt về vùng ảnh mà AI tập trung chú ý (vùng màu ấm/đỏ trên bản đồ nhiệt) -- "
-                "nêu vị trí tương đối (vd: góc trên thái dương, quanh hoàng điểm, cạnh đĩa thị) và loại tổn thương "
-                "PHÙ HỢP về mặt thị giác với vùng đó (vd: vi phình mạch, xuất huyết dạng chấm, xuất tiết cứng), "
-                "luôn diễn đạt như một khả năng cần bác sĩ xác minh, không khẳng định chắc chắn."
+                "CHỈ nêu vị trí tương đối (vd: góc trên thái dương, quanh hoàng điểm, cạnh đĩa thị) và mức độ tập "
+                "trung/phân tán của vùng đó. KHÔNG gọi tên loại tổn thương."
             ),
         },
         "reasoning": {
             "type": "string",
             "description": (
-                "Đoạn văn 3-5 câu kết nối vùng AI chú ý với mức độ (grade) đã chấm -- vì sao các vùng này "
-                "phù hợp với mức độ đó, viết cho bác sĩ đọc lại ảnh nhanh hơn, không phải bệnh nhân."
+                "Đoạn văn 2-4 câu tóm tắt phân bố vùng AI chú ý và gợi ý bác sĩ nên xem kỹ những vùng nào "
+                "trên ảnh gốc; nhắc rằng bản đồ nhiệt không xác nhận vị trí hay loại tổn thương. Viết cho bác sĩ."
             ),
         },
     },
@@ -222,17 +317,15 @@ Kết quả AI đã chấm:
 - Điểm ensemble liên tục: {score:.3f}
 - Độ chênh lệch giữa các kiến trúc: {spread:.3f}
 
-Nhiệm vụ: nhìn vào vùng màu ấm/đỏ trên bản đồ nhiệt, mô tả vị trí tương đối của các vùng đó
-trên ảnh đáy mắt (vd: góc trên thái dương, quanh hoàng điểm, cạnh đĩa thị, góc dưới mũi...),
-và loại tổn thương võng mạc tiểu đường PHÙ HỢP về mặt thị giác với hình dạng/vị trí vùng đó
-(vi phình mạch, xuất huyết dạng chấm hoặc vệt, xuất tiết cứng, phù hoàng điểm, tân mạch hoá...).
+Nhiệm vụ: nhìn vào vùng màu ấm/đỏ trên bản đồ nhiệt và CHỈ mô tả vị trí tương đối của các vùng
+đó trên ảnh đáy mắt (vd: góc trên thái dương, quanh hoàng điểm, cạnh đĩa thị, góc dưới mũi...)
+cùng mức độ tập trung hay phân tán của chúng, để bác sĩ biết nên xem kỹ vùng nào trên ảnh gốc.
 
-BẮT BUỘC: luôn diễn đạt mỗi quan sát như một khả năng cần bác sĩ tự xác minh lại trên ảnh gốc
-(dùng "có thể", "gợi ý khả năng", "cần đối chiếu"...) -- KHÔNG khẳng định chắc chắn đây là tổn
-thương gì. KHÔNG chẩn đoán bệnh nào ngoài phạm vi bệnh võng mạc tiểu đường. KHÔNG đề xuất phác
-đồ điều trị. Nếu vùng chú ý phân tán không rõ ràng hoặc không có gì bất thường đáng chú ý (vd:
-mức độ 0), hãy nói rõ điều đó thay vì cố suy diễn tổn thương."""
-    out = _structured(
+BẮT BUỘC: bản đồ nhiệt chỉ cho biết vùng ảnh ảnh hưởng đến dự đoán của mô hình, KHÔNG xác nhận
+vị trí hay loại tổn thương. Vì vậy KHÔNG gọi tên loại tổn thương (vi phình mạch, xuất huyết, xuất
+tiết...), KHÔNG suy ra mức độ bệnh từ bản đồ nhiệt, KHÔNG chẩn đoán, KHÔNG đề xuất phác đồ điều
+trị. Nếu vùng chú ý phân tán hoặc không rõ ràng, hãy nói rõ điều đó."""
+    out = _structured_checked(
         [
             {
                 "role": "user",
@@ -244,5 +337,6 @@ mức độ 0), hãy nói rõ điều đó thay vì cố suy diễn tổn thươ
         ],
         "clinical_explanation",
         _CLINICAL_SCHEMA,
+        {**_NO_DIAGNOSIS, **_NO_LESION_NAMES},
     )
     return {"findings": out["findings"], "reasoning": out["reasoning"], "disclaimer": CLINICAL_DISCLAIMER}

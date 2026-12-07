@@ -1,5 +1,7 @@
-"""/llm/* endpoints (inference/llm/). Input is the models' structured OUTPUT,
-never a raw photo or patient identity -- the LLM only phrases it."""
+"""/llm/* endpoints (inference/llm/). Input is the models' structured OUTPUT
+and never patient identity; the one image that goes out is the Grad-CAM
+overlay for /llm/dr-clinical-explanation (see inference/llm/explain.py for
+what each call sends). The LLM only phrases what it is given."""
 import asyncio
 import logging
 from typing import Any, Callable
@@ -27,6 +29,9 @@ async def _run_llm(fn: Callable[..., dict], *args: Any) -> dict:
         return await asyncio.to_thread(fn, *args)
     except llm.LlmUnavailable as e:
         raise HTTPException(503, str(e))
+    except llm.LlmBadOutput as e:  # answered, but unusable -> no draft rather than a bad one
+        logger.warning("LLM output rejected: %s", e)
+        raise HTTPException(502, str(e))
     except Exception as e:  # network / API errors -> 502, never a raw 500
         logger.exception("LLM call failed")
         raise HTTPException(502, f"Không gọi được dịch vụ LLM: {e}")

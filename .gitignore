@@ -47,3 +47,5 @@ web/.git.backup/
 
 # Downloaded validation datasets (re-download with scripts/validate_glaucoma_e2e.py)
 data/glaucoma_validation_raw/
+# Independent DR test sets (re-download with scripts/evaluate_dr_external.py --download)
+data/dr_external/

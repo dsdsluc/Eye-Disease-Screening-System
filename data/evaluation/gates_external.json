@@ -1,0 +1,63 @@
+{
+  "gate_pass_idrid": {
+    "n": 455,
+    "passed": 455,
+    "rate": 1.0,
+    "ci95": [
+      0.9916276117945713,
+      1.0
+    ],
+    "predicted": {
+      "fundus": 455
+    }
+  },
+  "quality_levels_idrid": {
+    "usable": 232,
+    "reject": 18,
+    "good": 205
+  },
+  "gate_pass_messidor2": {
+    "n": 1744,
+    "passed": 1744,
+    "rate": 1.0,
+    "ci95": [
+      0.997802089159567,
+      1.0
+    ],
+    "predicted": {
+      "fundus": 1744
+    }
+  },
+  "quality_levels_messidor2": {
+    "good": 1543,
+    "usable": 197,
+    "reject": 4
+  },
+  "quality_vs_expert_gradable": {
+    "gradable_n": 1744,
+    "gradable_flagged_reject": 4,
+    "rate": 0.0022935779816513763,
+    "ci95": [
+      0.0008922635983149665,
+      0.005882721045602423
+    ],
+    "ungradable_n": 0,
+    "ungradable_flagged_reject": 0,
+    "ungradable_flagged_not_good": 0,
+    "note": "reference = Messidor-2 adjudicated_gradable (Krause et al. 2018); 'reject' = P(reject) >= 0.9"
+  },
+  "quality_argmax_reject_on_gradable": 46,
+  "gate_refuse_non_fundus": {
+    "n": 14,
+    "refused": 14,
+    "rate": 1.0,
+    "ci95": [
+      0.7846829880728186,
+      1.0
+    ],
+    "predicted": {
+      "external_eye": 10,
+      "other": 4
+    }
+  }
+}
