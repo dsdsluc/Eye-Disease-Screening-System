@@ -22,26 +22,24 @@ export function ResultActionBar({
   resetLabel?: string;
 }) {
   return (
-    <div className="flex flex-col gap-4 border-t border-border/60 px-6 py-5 sm:px-10 lg:flex-row lg:items-center lg:justify-between">
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        {loggedIn ? (
-          <>
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-sev-0" strokeWidth={1.75} />
-            Đã lưu vào lịch sử sàng lọc của bạn.
-          </>
-        ) : (
-          <>
-            <Info className="h-4 w-4 shrink-0 text-gold-deep" strokeWidth={1.75} />
-            Kết quả này chưa được lưu lại.
-          </>
-        )}
-      </p>
+    <div className="flex flex-col gap-4 border-t border-border/60 bg-secondary/30 px-6 py-4 sm:px-10 lg:flex-row lg:items-center lg:justify-between">
+      {loggedIn ? (
+        <p className="inline-flex w-fit items-center gap-2 rounded-full border border-sev-0/25 bg-sev-0/[0.07] px-3 py-1 text-sm text-foreground/80">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-sev-0" strokeWidth={2} />
+          Đã lưu vào sổ khám mắt của bạn
+        </p>
+      ) : (
+        <p className="inline-flex w-fit items-center gap-2 rounded-full border border-gold-deep/25 bg-gold-deep/[0.07] px-3 py-1 text-sm text-foreground/80">
+          <Info className="h-4 w-4 shrink-0 text-gold-deep" strokeWidth={2} />
+          Kết quả này chưa được lưu lại
+        </p>
+      )}
 
-      <div className="flex flex-wrap items-center gap-2.5">
-        <Button variant="outline" onClick={onReset} className="h-10 gap-2 rounded-full px-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" onClick={onReset} className="h-10 gap-2 rounded-full bg-card px-4 shadow-xs">
           <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
           {resetLabel}
-          <kbd className="ml-1 hidden rounded border border-border bg-secondary px-1 font-mono text-[10px] text-muted-foreground sm:inline-block">
+          <kbd className="ml-1 hidden rounded-md border border-border bg-secondary px-1.5 py-px font-mono text-[10px] text-muted-foreground sm:inline-block">
             Esc
           </kbd>
         </Button>
@@ -49,11 +47,11 @@ export function ResultActionBar({
           href={loggedIn ? (detailHref ?? "/patient/history") : "/login"}
           className={cn(
             buttonVariants({ variant: "default" }),
-            "glossy shadow-bubble h-10 gap-2 rounded-full px-5 transition-transform hover:scale-[1.03] active:scale-[0.98]"
+            "glossy shadow-bubble group h-10 gap-2 rounded-full px-5 transition-transform active:scale-[0.98]"
           )}
         >
           {loggedIn ? "Xem chi tiết" : "Đăng nhập để lưu"}
-          <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2} />
         </Link>
       </div>
     </div>

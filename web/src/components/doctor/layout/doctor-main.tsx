@@ -17,7 +17,7 @@ export function DoctorMain({ children }: { children: React.ReactNode }) {
   return (
     <main
       className={cn(
-        "@container flex w-full min-w-0 flex-1 flex-col gap-8 px-4 pt-8 pb-16 sm:px-6 lg:px-10",
+        "@container flex w-full min-w-0 flex-1 flex-col gap-6 px-4 pt-8 pb-16 sm:px-6 lg:px-10 lg:pt-10",
         !wide && "max-w-[1680px]"
       )}
     >

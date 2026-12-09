@@ -25,7 +25,7 @@ export function DoctorScreeningView({ result, caseId }: { result: MultiDiseaseRe
         <Microscope className="h-4 w-4 shrink-0" strokeWidth={1.75} />
         Sàng lọc đa bệnh (thử nghiệm) -- chỉ mang tính tham khảo, không thay thế chẩn đoán lâm sàng.
       </div>
-      <div className="relative overflow-hidden rounded-[2rem] border border-dashed border-border/70 bg-linear-to-br from-secondary/70 via-background to-background sm:rounded-[2.75rem]">
+      <div className="relative overflow-hidden rounded-[1.75rem] border border-dashed border-border bg-card/70">
         <MultidiseaseResultPanel
           imageUrl={result.cloudUrl}
           imageAlt="Ảnh đáy mắt đã sàng lọc"

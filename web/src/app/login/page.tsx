@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { ArrowRight, Mail, ShieldCheck } from "lucide-react";
+import { ArrowRight, Loader2, Mail, ShieldCheck } from "lucide-react";
 
 import { AuthShell } from "@/components/auth/auth-shell";
 import { IconTextField } from "@/components/common/form/icon-text-field";
@@ -51,14 +51,14 @@ export default function LoginPage() {
         initial="hidden"
         animate="show"
         transition={{ staggerChildren: 0.1, delayChildren: 0.2 }}
-        className="mx-auto w-full max-w-sm"
+        className="w-full max-w-[400px]"
       >
-        <motion.div variants={fadeUp} transition={{ duration: 0.5 }} className="mb-9">
-          <h2 className="text-3xl font-semibold tracking-tight text-foreground">Đăng nhập</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Nhập email và mật khẩu tài khoản của bạn.</p>
+        <motion.div variants={fadeUp} transition={{ duration: 0.5 }} className="mb-8">
+          <h2 className="font-display text-[2rem] leading-tight font-semibold tracking-tight text-foreground">Đăng nhập</h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">Nhập email và mật khẩu tài khoản của bạn.</p>
         </motion.div>
 
-        <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+        <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
           <motion.div variants={fadeUp} transition={{ duration: 0.5 }}>
             <IconTextField
               id="email"
@@ -81,7 +81,7 @@ export default function LoginPage() {
               placeholder="••••••••"
               autoComplete="current-password"
               labelExtra={
-                <Link href="/login" className="font-condensed text-[11px] uppercase tracking-wider text-teal-deep hover:underline">
+                <Link href="/login" className="text-xs font-medium text-teal-deep transition-colors hover:text-foreground">
                   Quên mật khẩu?
                 </Link>
               }
@@ -91,7 +91,7 @@ export default function LoginPage() {
           <motion.label
             variants={fadeUp}
             transition={{ duration: 0.5 }}
-            className="flex items-center gap-2 text-sm text-muted-foreground select-none"
+            className="flex cursor-pointer items-center gap-2.5 text-sm text-muted-foreground select-none"
           >
             <input
               type="checkbox"
@@ -113,8 +113,9 @@ export default function LoginPage() {
               type="submit"
               size="lg"
               disabled={submitting}
-              className="glossy shadow-bubble group mt-1 h-12 w-full rounded-full text-base transition-transform hover:scale-[1.02] active:scale-[0.98]"
+              className="glossy shadow-bubble group mt-2 h-11 w-full gap-2 rounded-xl text-[15px] transition-transform active:scale-[0.99]"
             >
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {submitting ? "Đang đăng nhập…" : "Đăng nhập"}
               {!submitting && (
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" data-icon="inline-end" />
@@ -128,15 +129,15 @@ export default function LoginPage() {
           transition={{ duration: 0.5 }}
           initial="hidden"
           animate="show"
-          className="mt-8 flex items-center gap-3 text-xs text-muted-foreground/80"
+          className="mt-8 flex items-start gap-3 rounded-xl border border-border/70 bg-secondary/50 px-4 py-3 text-xs text-muted-foreground"
         >
-          <ShieldCheck className="h-4 w-4 shrink-0 text-teal-deep" />
+          <ShieldCheck className="mt-px h-4 w-4 shrink-0 text-teal-deep" strokeWidth={1.75} />
           <p className="leading-relaxed">Dữ liệu ảnh và kết quả chẩn đoán chỉ hiển thị cho tài khoản đã xác thực.</p>
         </motion.div>
 
-        <p className="mt-6 text-center text-sm text-muted-foreground">
+        <p className="mt-8 text-center text-sm text-muted-foreground">
           Chưa có tài khoản?{" "}
-          <Link href="/register" className="font-medium text-teal-deep hover:underline">
+          <Link href="/register" className="font-semibold text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-teal-deep">
             Đăng ký
           </Link>
         </p>

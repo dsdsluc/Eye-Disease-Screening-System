@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { FeatureCard } from "@/components/landing/feature-card";
+import { SectionHeading } from "@/components/landing/section-heading";
 
 // tone drives the status line's color, independently of each card's own
 // accent: "live" = fully supported (green); "beta" = fully wired (real model,
@@ -128,31 +129,18 @@ const SERVICES: Service[] = [
 
 export function ServicesSection() {
   return (
-    <section id="dich-vu" className="relative overflow-hidden pt-36 pb-24">
+    <section id="dich-vu" className="relative scroll-mt-24 overflow-hidden pt-32 pb-24">
       <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-40 h-120 w-120 opacity-[0.14] sm:-right-20">
         <Image src="/samples/grade-2.png" alt="" fill sizes="480px" className="rounded-full object-cover blur-2xl" />
       </div>
       <div className="relative mx-auto max-w-6xl px-6">
-        <motion.p
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.5 }}
-          className="mb-3 font-condensed text-xs uppercase tracking-[0.3em] text-teal-deep"
-        >
-          Dịch vụ
-        </motion.p>
-        <motion.h2
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.5, delay: 0.05 }}
-          className="text-2xl leading-snug font-semibold tracking-tight text-foreground sm:text-3xl"
-        >
-          Một điểm chăm sóc cho đôi mắt, không chỉ một phép đo.
-        </motion.h2>
+        <SectionHeading
+          eyebrow="Dịch vụ"
+          title="Một điểm chăm sóc cho đôi mắt, không chỉ một phép đo."
+          description="Từ phân độ võng mạc tiểu đường đến kiểm tra chất lượng ảnh và bác sĩ xác nhận — mọi thứ trong cùng một luồng."
+        />
 
-        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {SERVICES.map((service, i) => (
             <motion.div
               key={service.title}

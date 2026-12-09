@@ -24,7 +24,7 @@ const STATUS_FILTERS = [
 ] as const;
 
 const selectClass =
-  "h-9 rounded-full border border-border bg-card px-3.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "h-9 rounded-full border border-border/80 bg-card px-3.5 text-sm text-foreground shadow-xs outline-none transition-colors hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/15";
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
@@ -67,17 +67,17 @@ export function HistoryTimeline({ items }: { items: HistoryItem[] }) {
     <div className="flex flex-col gap-6">
       {/* Filters */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1 rounded-2xl border border-border/70 bg-secondary/60 p-1 lg:rounded-full">
           {TYPE_FILTERS.map((f) => (
             <button
               key={f.value}
               type="button"
               onClick={() => setType(f.value)}
               className={cn(
-                "rounded-full border px-3.5 py-1.5 text-sm transition-colors",
+                "rounded-full px-3.5 py-1.5 text-sm transition-all",
                 type === f.value
-                  ? "border-teal-deep bg-teal-deep text-paper"
-                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+                  ? "bg-card font-medium text-foreground shadow-[0_1px_3px_rgba(23,19,16,0.12)] ring-1 ring-border/60"
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
               {f.label}
@@ -104,14 +104,20 @@ export function HistoryTimeline({ items }: { items: HistoryItem[] }) {
       </div>
 
       {groups.length === 0 ? (
-        <p className="rounded-3xl border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
+        <p className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
           Không có lần khám nào khớp với bộ lọc.
         </p>
       ) : (
         groups.map(([month, visits]) => (
           <section key={month}>
-            <h2 className="mb-3 font-condensed text-xs uppercase tracking-[0.2em] text-muted-foreground">{monthLabel(month)}</h2>
-            <ol className="relative flex flex-col gap-4 border-l border-border pl-6">
+            <h2 className="mb-4 flex items-center gap-3 text-sm font-semibold text-foreground">
+              {monthLabel(month)}
+              <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[10px] font-normal text-muted-foreground">
+                {visits.length}
+              </span>
+              <span className="h-px flex-1 bg-border/70" />
+            </h2>
+            <ol className="relative ml-1.5 flex flex-col gap-4 border-l border-dashed border-border pl-6">
               {visits.map((v, i) => (
                 <motion.li
                   key={v.key}
@@ -121,7 +127,7 @@ export function HistoryTimeline({ items }: { items: HistoryItem[] }) {
                   className="relative"
                 >
                   <span
-                    className="absolute top-5 -left-[31px] h-3 w-3 rounded-full ring-4 ring-background"
+                    className="absolute top-6 -left-[31px] h-3 w-3 rounded-full ring-4 ring-[#faf8f4]"
                     style={{ backgroundColor: v.ai.color }}
                   />
                   <VisitCard visit={v} />
@@ -137,7 +143,7 @@ export function HistoryTimeline({ items }: { items: HistoryItem[] }) {
 
 function VisitCard({ visit: v }: { visit: HistoryItem }) {
   return (
-    <article className="rounded-3xl border border-border/60 bg-card/80 p-5 backdrop-blur-xl sm:p-6">
+    <article className="rounded-2xl border border-border/70 bg-card p-5 shadow-[0_1px_2px_rgba(23,19,16,0.04)] transition-shadow duration-200 hover:shadow-[0_8px_24px_-12px_rgba(23,19,16,0.16)] sm:p-6">
       {/* Head: date, type, origin, link */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-mono text-sm font-semibold text-foreground">{fmtDate(v.date)}</span>
@@ -150,7 +156,7 @@ function VisitCard({ visit: v }: { visit: HistoryItem }) {
           )}
           {v.origin === "clinic" ? "Khám tại cơ sở" : "Tự sàng lọc online"}
         </span>
-        <Link href={v.href} className="group ml-auto inline-flex items-center gap-1 text-xs font-medium text-teal-deep">
+        <Link href={v.href} className="group ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-teal-deep transition-colors hover:bg-teal-deep/10">
           Xem chi tiết
           <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" strokeWidth={2} />
         </Link>
@@ -159,11 +165,11 @@ function VisitCard({ visit: v }: { visit: HistoryItem }) {
       <div className="mt-4 flex gap-4">
         {v.imageUrl && (
           // eslint-disable-next-line @next/next/no-img-element -- Cloudinary URL, small thumbnail
-          <img src={v.imageUrl} alt="" className="hidden h-20 w-20 shrink-0 rounded-2xl bg-ink-raised object-cover sm:block" />
+          <img src={v.imageUrl} alt="" className="hidden h-20 w-20 shrink-0 rounded-xl bg-ink-raised object-cover ring-1 ring-border/70 sm:block" />
         )}
         <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 md:grid-cols-2">
           {/* AI result */}
-          <div className="rounded-2xl bg-secondary/60 px-4 py-3">
+          <div className="rounded-xl border border-border/60 bg-secondary/40 px-4 py-3">
             <p className="font-condensed text-[10px] uppercase tracking-wider text-muted-foreground">Kết quả AI</p>
             <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-foreground">
               <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: v.ai.color }} />
@@ -175,7 +181,7 @@ function VisitCard({ visit: v }: { visit: HistoryItem }) {
           {/* Doctor verdict */}
           <div
             className={cn(
-              "rounded-2xl px-4 py-3",
+              "rounded-xl px-4 py-3",
               v.review.status === "confirmed" ? "bg-teal-deep/8 ring-1 ring-teal-deep/15" : "border border-dashed border-border"
             )}
           >

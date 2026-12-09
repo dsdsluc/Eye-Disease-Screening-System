@@ -10,7 +10,7 @@ import type { AuthUser, ProfileUpdate } from "@/lib/auth/account";
 import { GENDER_OPTIONS } from "@/lib/patient/patient";
 
 const inputClass =
-  "h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground outline-none transition-shadow placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "h-11 w-full rounded-xl border border-border bg-card px-3.5 text-sm text-foreground shadow-[0_1px_2px_rgba(23,19,16,0.04)] outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground/70 hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/15";
 
 /** /account's identity card. Owns its own draft state (name/phone/dob/
  * gender) and diffs against `user` to decide whether there's anything to

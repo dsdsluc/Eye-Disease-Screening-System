@@ -6,6 +6,7 @@ import { EyeConditionsSection } from "@/components/landing/eye-conditions-sectio
 import { ServicesSection } from "@/components/landing/services-section";
 import { EvidenceSection } from "@/components/landing/evidence-section";
 import { HowItWorks } from "@/components/landing/how-it-works";
+import { CtaSection } from "@/components/landing/cta-section";
 import { SiteFooter } from "@/components/landing/site-footer";
 
 export default function Home() {
@@ -20,6 +21,7 @@ export default function Home() {
         <ServicesSection />
         <EvidenceSection />
         <HowItWorks />
+        <CtaSection />
       </main>
       <SiteFooter />
     </div>

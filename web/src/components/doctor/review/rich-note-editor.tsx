@@ -89,8 +89,8 @@ export function RichNoteEditor({
   });
 
   return (
-    <div className="rounded-xl border border-border bg-background transition-shadow focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
-      <div className="flex items-center gap-1 border-b border-border px-2 py-1.5">
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04)] transition-[border-color,box-shadow] hover:border-foreground/20 focus-within:border-ring focus-within:ring-4 focus-within:ring-ring/15">
+      <div className="flex items-center gap-1 border-b border-border/60 bg-secondary/40 px-2 py-1.5">
         <ToolbarButton
           label="In đậm"
           active={!!editor?.isActive("bold")}

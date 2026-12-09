@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/server/db/prisma";
 import { getSessionUser } from "@/lib/server/auth/auth";
 import { DoctorProfileView } from "@/components/doctor/profile/doctor-profile-view";
+import { DoctorPageHeader } from "@/components/doctor/layout/doctor-page-header";
 
 /** "Hồ sơ bác sĩ" -- shows whoever is logged in as a doctor; /doctor stays
  * public for now (no role gate, per the layout's own comment), so a
@@ -23,6 +24,7 @@ export default async function DoctorProfilePage() {
 
   return (
     <>
+      <DoctorPageHeader title="Hồ sơ bác sĩ" description="Thông tin chuyên môn hiển thị trên các ca bạn đã chốt." />
 
       {doctor ? (
         <DoctorProfileView

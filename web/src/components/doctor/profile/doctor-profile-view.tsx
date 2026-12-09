@@ -37,7 +37,7 @@ export function DoctorProfileView({ doctor: initialDoctor, canEdit }: { doctor: 
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="flex items-center gap-1.5 self-end text-sm font-medium text-teal-deep transition-colors hover:text-teal"
+          className="flex h-9 items-center gap-1.5 self-end rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-secondary"
         >
           <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
           Chỉnh sửa hồ sơ

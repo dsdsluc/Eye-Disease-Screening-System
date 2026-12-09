@@ -222,7 +222,8 @@ export function GlaucomaConfirmationForm({
           <h2 className="text-base font-semibold text-foreground">Ghi chú &amp; xác nhận của bác sĩ</h2>
         </div>
         {restoredDraft && !isFinalized && (
-          <span className="font-condensed text-[10px] uppercase tracking-wider text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-0.5 text-[11px] text-muted-foreground">
+            <span className="h-1.5 w-1.5 rounded-full bg-gold-deep" />
             Đã khôi phục bản nháp
           </span>
         )}
@@ -238,7 +239,7 @@ export function GlaucomaConfirmationForm({
               <button
                 type="button"
                 onClick={() => selectLabel(aiLabel)}
-                className="flex items-center gap-1.5 rounded-full border border-teal-deep/30 bg-teal/10 px-3 py-1.5 text-xs font-medium text-teal-deep transition-colors hover:bg-teal/15"
+                className="group/ai inline-flex items-center gap-1.5 rounded-full border border-teal-deep/25 bg-linear-to-r from-teal-deep/10 to-gold/10 px-3 py-1.5 text-xs font-medium text-teal-deep shadow-xs transition-all hover:border-teal-deep/40 hover:shadow-sm"
               >
                 <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
                 Đồng ý với AI ({aiLabel === "glaucoma" ? DISEASE_INFO.glaucoma.label : "Bình thường"})
@@ -296,7 +297,7 @@ export function GlaucomaConfirmationForm({
             />
           </div>
 
-          <div className="flex flex-wrap items-end justify-between gap-6 border-t border-border pt-6">
+          <div className="flex flex-wrap items-end justify-between gap-6 border-t border-border/60 pt-6">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="glaucoma-follow-up" className="text-sm font-medium text-foreground">
                 Đề xuất tái khám
@@ -308,7 +309,7 @@ export function GlaucomaConfirmationForm({
                   setFollowUpTouched(true);
                   setFollowUp(e.target.value as FollowUp);
                 }}
-                className="h-11 w-56 rounded-xl border border-border bg-background px-3.5 text-sm text-foreground outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="h-11 w-56 rounded-xl border border-border bg-card px-3.5 text-sm text-foreground shadow-[0_1px_2px_rgba(23,19,16,0.04)] outline-none transition-[border-color,box-shadow] hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/15"
               >
                 {FOLLOW_UP_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -320,14 +321,14 @@ export function GlaucomaConfirmationForm({
 
             {isFinalized && finalizedReview ? (
               <div className="flex flex-1 flex-wrap items-center justify-end gap-3">
-                <FormMessage kind="ok" className="rounded-lg bg-sev-0/10 px-3 py-2.5">
+                <FormMessage kind="ok" className="rounded-xl border border-sev-0/20 bg-sev-0/10 px-3.5 py-2.5">
                   Đã chốt bởi {finalizedReview.doctorName} lúc{" "}
                   {new Date(finalizedReview.updatedAt).toLocaleString("vi-VN")}.
                 </FormMessage>
                 <button
                   type="button"
                   onClick={() => setIsFinalized(false)}
-                  className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-secondary"
                 >
                   <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
                   Chỉnh sửa lại
@@ -342,7 +343,7 @@ export function GlaucomaConfirmationForm({
                     type="button"
                     onClick={handleFinalize}
                     disabled={!hasConfirmed || saving}
-                    className="glossy shadow-bubble w-fit rounded-full"
+                    className="glossy shadow-bubble h-10 w-fit rounded-full px-5"
                   >
                     <CheckCircle2 className="h-4 w-4" data-icon="inline-start" />
                     {saving ? "Đang lưu..." : "Lưu & chốt ca"}

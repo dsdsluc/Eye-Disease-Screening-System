@@ -18,7 +18,7 @@ export function ProfileField({
 }) {
   return (
     <div className={className}>
-      <p className="flex items-center gap-1.5 font-condensed text-[10px] uppercase tracking-wider text-muted-foreground">
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
         {label}
       </p>

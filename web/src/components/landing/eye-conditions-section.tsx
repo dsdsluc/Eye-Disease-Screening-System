@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { Eye, Focus, Glasses, HeartPulse, ScanFace, type LucideIcon } from "lucide-react";
 
 import { FeatureCard } from "@/components/landing/feature-card";
+import { SectionHeading } from "@/components/landing/section-heading";
 import { cn } from "@/lib/utils";
 
 type Condition = {
@@ -96,27 +97,14 @@ const CONDITIONS: Condition[] = [
  * that covers them. */
 export function EyeConditionsSection() {
   return (
-    <section id="benh-ve-mat" className="relative mx-auto max-w-6xl px-6 pt-24 pb-8 sm:px-10">
-      <motion.p
-        initial={{ opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-80px" }}
-        transition={{ duration: 0.5 }}
-        className="mb-3 font-condensed text-xs uppercase tracking-[0.3em] text-teal-deep"
-      >
-        Bệnh về mắt
-      </motion.p>
-      <motion.h2
-        initial={{ opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-80px" }}
-        transition={{ duration: 0.5, delay: 0.05 }}
-        className="text-2xl leading-snug font-semibold tracking-tight text-foreground sm:text-3xl"
-      >
-        Nhiều bệnh mắt tiến triển âm thầm, không chỉ võng mạc tiểu đường.
-      </motion.h2>
+    <section id="benh-ve-mat" className="relative mx-auto max-w-6xl scroll-mt-24 px-6 pt-28 pb-8">
+      <SectionHeading
+        eyebrow="Bệnh về mắt"
+        title="Nhiều bệnh mắt tiến triển âm thầm, không chỉ võng mạc tiểu đường."
+        description="Phát hiện sớm giúp giữ thị lực. Fundas sàng lọc năm nhóm bệnh thường gặp — mỗi nhóm có mô hình riêng hoặc qua sàng lọc đa bệnh."
+      />
 
-      <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-6">
         {CONDITIONS.map((condition, i) => (
           <motion.div
             key={condition.label}

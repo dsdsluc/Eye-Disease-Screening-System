@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Yêu cầu không hợp lệ." }, { status: 400 });
 
-  const services = Array.isArray(body.services) ? [...new Set(body.services.map(String))].filter(isEncounterService) : [];
+  const services = Array.isArray(body.services) ? [...new Set<string>(body.services.map(String))].filter(isEncounterService) : [];
 
   const doctor = await prisma.doctor.findUnique({ where: { userId: auth.user.id }, select: { id: true } });
 

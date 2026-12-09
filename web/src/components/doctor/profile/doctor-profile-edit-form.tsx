@@ -8,10 +8,10 @@ import { FormMessage } from "@/components/common/form/form-message";
 import { Button } from "@/components/ui/button";
 
 const inputClass =
-  "h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground outline-none transition-shadow placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "h-11 w-full rounded-xl border border-border bg-card px-3.5 text-sm text-foreground shadow-[0_1px_2px_rgba(23,19,16,0.04)] outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/15";
 const textareaClass =
-  "w-full resize-none rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition-shadow placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
-const labelClass = "text-sm font-medium text-foreground";
+  "w-full resize-y rounded-xl border border-border bg-card px-3.5 py-2.5 leading-relaxed text-sm text-foreground shadow-[0_1px_2px_rgba(23,19,16,0.04)] outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/15";
+const labelClass = "text-[13px] font-medium text-foreground/80";
 
 function draftFrom(doctor: DoctorProfile): DoctorProfileInput {
   return {
@@ -68,7 +68,7 @@ export function DoctorProfileEditForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="glossy shadow-bubble flex flex-col gap-7 rounded-[1.75rem] border border-border/60 bg-card px-8 py-8 sm:px-10 sm:py-10"
+      className="flex flex-col gap-7 rounded-[1.75rem] border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04),0_24px_48px_-28px_rgba(23,19,16,0.18)] px-8 py-8 sm:px-10 sm:py-10"
     >
       <h2 className="text-lg font-semibold text-foreground">Chỉnh sửa hồ sơ bác sĩ</h2>
 
@@ -151,16 +151,16 @@ export function DoctorProfileEditForm({
 
       {error && <FormMessage kind="error">{error}</FormMessage>}
 
-      <div className="flex items-center justify-end gap-3 border-t border-border pt-6">
+      <div className="flex items-center justify-end gap-2 border-t border-border/60 pt-6">
         <button
           type="button"
           onClick={onCancel}
-          className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-secondary"
         >
           <X className="h-3.5 w-3.5" strokeWidth={1.75} />
           Hủy
         </button>
-        <Button type="submit" disabled={saving} className="glossy shadow-bubble">
+        <Button type="submit" disabled={saving} className="glossy shadow-bubble h-10 rounded-full px-5">
           <Save className="h-4 w-4" data-icon="inline-start" />
           {saving ? "Đang lưu..." : "Lưu hồ sơ"}
         </Button>

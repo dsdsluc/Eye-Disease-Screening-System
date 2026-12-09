@@ -38,7 +38,7 @@ export function PatientCard({ patient, index }: { patient: Patient; index: numbe
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.4, delay: Math.min(index * 0.05, 0.3), ease: [0.16, 1, 0.3, 1] }}
     >
-      <div className="group relative grid grid-cols-[auto_1fr] items-start gap-6 rounded-2xl border border-border/60 bg-card p-6 transition-colors hover:bg-secondary/40">
+      <div className="group relative grid grid-cols-[auto_1fr] items-start gap-6 rounded-2xl border border-border/70 bg-card p-6 shadow-[0_1px_2px_rgba(23,19,16,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_8px_24px_-12px_rgba(23,19,16,0.16)]">
         {/* Same sibling-Link-behind-content pattern as QueueCard --
             everything above is pointer-events-none so a click anywhere
             falls through to this Link. No interactive element re-enabled

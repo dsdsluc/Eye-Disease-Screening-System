@@ -1,13 +1,17 @@
 import Link from "next/link";
 import {
+  Activity as ActivityIcon,
   AlertTriangle,
   ArrowRight,
+  ArrowUpRight,
   CalendarClock,
   CheckCircle2,
   Clock,
   Eye,
   Focus,
+  History,
   Layers,
+  Plus,
   ScanEye,
   ScanFace,
   Stethoscope,
@@ -204,61 +208,83 @@ export default async function PatientOverviewPage() {
   const hasAny = activity.length > 0;
   const greeting = pickGreeting((patient?.fullName ?? user.fullName).trim());
 
+
+  const today = new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const screenedCount = snapshots.filter((s) => s.latest).length;
+
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 pt-8 pb-16 sm:px-6 lg:px-8">
+    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 pt-8 pb-16 sm:px-6 lg:px-8 lg:pt-10">
       {/* ① Greeting + profile */}
-      <section className="flex flex-col gap-5 rounded-3xl border border-border/60 bg-linear-to-br from-secondary/70 via-background to-background p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-        <div>
-          <p className="font-condensed text-xs uppercase tracking-[0.3em] text-teal-deep">Tổng quan</p>
-          {/* Greeting and patient code side by side; wraps on narrow screens. */}
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h1 className="text-xl font-medium tracking-tight text-foreground sm:text-2xl">{greeting}</h1>
-            <span className="inline-flex items-center gap-2 rounded-full border border-teal-deep/20 bg-teal-deep/10 px-3 py-1 text-xs text-teal-deep">
+      <section className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <p className="text-sm text-muted-foreground first-letter:uppercase">{today}</p>
+          <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-balance text-foreground sm:text-3xl">{greeting}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-card px-3 py-1 text-xs text-muted-foreground shadow-xs">
               Mã bệnh nhân
-              <span className="font-mono font-semibold">{user.patientCode}</span>
+              <span className="font-mono font-semibold text-foreground">{user.patientCode}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card px-3 py-1 text-xs text-muted-foreground shadow-xs">
+              <span className="h-1.5 w-1.5 rounded-full bg-teal-deep" />
+              Đã sàng lọc <span className="font-mono font-semibold text-foreground">{screenedCount}/5</span> dịch vụ
             </span>
           </div>
         </div>
-        <Link
-          href="/patient/account"
-          className="group flex w-full flex-col gap-2 rounded-2xl border border-border/60 bg-card/80 px-5 py-4 transition-colors hover:bg-card sm:w-72"
-        >
-          <span className="flex items-center justify-between text-sm">
-            <span className="font-medium text-foreground">Hồ sơ hoàn thiện</span>
-            <span className="font-mono text-muted-foreground">
-              {filled}/{PROFILE_FIELDS.length}
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+          <Link
+            href="/patient/account"
+            className="group flex flex-col justify-center gap-2 rounded-2xl border border-border/70 bg-card px-4 py-3 shadow-xs transition-colors hover:border-teal-deep/30 sm:w-64"
+          >
+            <span className="flex items-center justify-between text-xs">
+              <span className="font-medium text-foreground">Hồ sơ hoàn thiện</span>
+              <span className="font-mono text-muted-foreground">{pct}%</span>
             </span>
-          </span>
-          <span className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
-            <span className="block h-full rounded-full bg-teal-deep" style={{ width: `${pct}%` }} />
-          </span>
-          <span className="flex items-center gap-1 text-xs text-teal-deep">
-            {filled < PROFILE_FIELDS.length ? "Bổ sung thông tin" : "Xem hồ sơ"}
-            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" strokeWidth={2} />
-          </span>
-        </Link>
+            <span className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+              <span className="block h-full rounded-full bg-linear-to-r from-teal to-teal-deep" style={{ width: `${pct}%` }} />
+            </span>
+            <span className="flex items-center gap-1 text-xs text-teal-deep">
+              {filled < PROFILE_FIELDS.length ? `Bổ sung ${PROFILE_FIELDS.length - filled} mục còn thiếu` : "Xem hồ sơ"}
+              <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" strokeWidth={2} />
+            </span>
+          </Link>
+          <Link
+            href="/patient/screening/dr"
+            className="glossy shadow-bubble group inline-flex items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition-transform active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2} />
+            Sàng lọc mới
+          </Link>
+        </div>
       </section>
 
       {/* ② Needs attention (only once there's something screened) */}
-      {hasAny && (
-        <section className="rounded-3xl border border-border/60 bg-card/80 p-6 backdrop-blur-xl">
-          <h2 className="font-condensed text-[11px] uppercase tracking-wider text-muted-foreground">Cần chú ý</h2>
-          {alerts.length === 0 ? (
-            <p className="mt-3 flex items-center gap-2 text-sm text-foreground">
-              <CheckCircle2 className="h-4 w-4 text-sev-0" strokeWidth={1.75} />
-              Chưa có điểm nào cần chú ý từ các lần sàng lọc gần nhất.
-            </p>
-          ) : (
-            <ul className="mt-3 flex flex-col gap-2">
+      {hasAny &&
+        (alerts.length === 0 ? (
+          <div className="flex items-center gap-3 rounded-2xl border border-sev-0/25 bg-sev-0/[0.06] px-5 py-3.5 text-sm text-foreground">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sev-0/15">
+              <CheckCircle2 className="h-4 w-4 text-sev-0" strokeWidth={2} />
+            </span>
+            Chưa có điểm nào cần chú ý từ các lần sàng lọc gần nhất.
+          </div>
+        ) : (
+          <Panel icon={AlertTriangle} title="Cần chú ý" count={alerts.length} tone="warn">
+            <ul className="flex flex-col gap-2">
               {alerts.map((a) => (
                 <li key={a.text}>
                   <Link
                     href={a.href}
                     className={
-                      "group flex items-start gap-3 rounded-2xl px-4 py-3 text-sm transition-colors " +
-                      (a.tone === "warn" ? "bg-sev-3/10 hover:bg-sev-3/15" : "bg-secondary/70 hover:bg-secondary")
+                      "group relative flex items-start gap-3 overflow-hidden rounded-xl border px-4 py-3 pl-5 text-sm transition-colors " +
+                      (a.tone === "warn"
+                        ? "border-sev-3/20 bg-sev-3/[0.06] hover:bg-sev-3/10"
+                        : "border-border/70 bg-secondary/50 hover:bg-secondary")
                     }
                   >
+                    <span
+                      aria-hidden="true"
+                      className={"absolute inset-y-0 left-0 w-1 " + (a.tone === "warn" ? "bg-sev-3" : "bg-muted-foreground/40")}
+                    />
                     {a.tone === "warn" ? (
                       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-sev-3" strokeWidth={1.75} />
                     ) : (
@@ -270,62 +296,75 @@ export default async function PatientOverviewPage() {
                 </li>
               ))}
             </ul>
-          )}
-        </section>
-      )}
+          </Panel>
+        ))}
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         {/* ③ Latest result per screening */}
-        <section className="rounded-3xl border border-border/60 bg-card/80 p-6 backdrop-blur-xl">
-          <h2 className="font-condensed text-[11px] uppercase tracking-wider text-muted-foreground">Tình trạng gần nhất</h2>
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Panel icon={ActivityIcon} title="Tình trạng gần nhất" description="Kết quả mới nhất của từng dịch vụ sàng lọc">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {snapshots.map((s) => {
               const Icon = s.icon;
               return s.latest ? (
                 <Link
                   key={s.key}
                   href={s.latest.href}
-                  className="group flex flex-col gap-2 rounded-2xl border border-border/60 bg-background/60 p-4 transition-colors hover:bg-card"
+                  className="group relative flex flex-col overflow-hidden rounded-xl border border-border/70 bg-card p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_8px_24px_-12px_rgba(23,19,16,0.18)]"
                 >
-                  <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    {s.title}
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground">
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-secondary">
+                        <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      </span>
+                      <span className="truncate">{s.title}</span>
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" strokeWidth={1.75} />
                   </span>
-                  <span className="flex items-baseline gap-2">
-                    <span className="h-2 w-2 shrink-0 translate-y-[-2px] rounded-full" style={{ backgroundColor: s.latest.color }} />
-                    <span className="text-lg font-semibold text-foreground">{s.latest.value}</span>
+                  <span className="mt-4 text-xl font-semibold tracking-tight text-foreground">{s.latest.value}</span>
+                  <span
+                    className="mt-2 inline-flex w-fit max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium"
+                    style={{
+                      color: s.latest.color,
+                      backgroundColor: `color-mix(in oklab, ${s.latest.color} 10%, transparent)`,
+                    }}
+                  >
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: s.latest.color }} />
+                    <span className="truncate">{s.latest.detail}</span>
                   </span>
-                  <span className="text-xs text-muted-foreground">{s.latest.detail}</span>
-                  <span className="mt-auto pt-1 font-mono text-[11px] text-muted-foreground/80">{fmtDate(s.latest.date)}</span>
+                  <span className="mt-4 border-t border-border/60 pt-3 font-mono text-[11px] text-muted-foreground">
+                    {fmtDate(s.latest.date)}
+                  </span>
                 </Link>
               ) : (
-                <div key={s.key} className="flex flex-col gap-2 rounded-2xl border border-dashed border-border p-4">
-                  <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <Link
+                  key={s.key}
+                  href={s.screenHref}
+                  className="group flex flex-col rounded-xl border border-dashed border-border bg-secondary/30 p-4 transition-colors hover:border-teal-deep/40 hover:bg-teal-deep/[0.03]"
+                >
+                  <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-card">
+                      <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </span>
                     {s.title}
                   </span>
-                  <span className="text-sm text-muted-foreground">Chưa sàng lọc</span>
-                  <Link
-                    href={s.screenHref}
-                    className="group mt-auto inline-flex items-center gap-1 pt-1 text-xs font-medium text-teal-deep"
-                  >
+                  <span className="mt-4 text-sm text-muted-foreground">Chưa có kết quả</span>
+                  <span className="mt-auto inline-flex items-center gap-1 pt-4 text-xs font-medium text-teal-deep">
+                    <Plus className="h-3.5 w-3.5" strokeWidth={2} />
                     Sàng lọc ngay
-                    <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" strokeWidth={2} />
-                  </Link>
-                </div>
+                  </span>
+                </Link>
               );
             })}
           </div>
-        </section>
+        </Panel>
 
         {/* ④ Latest doctor note */}
-        <section className="flex flex-col rounded-3xl border border-border/60 bg-card/80 p-6 backdrop-blur-xl">
-          <h2 className="font-condensed text-[11px] uppercase tracking-wider text-muted-foreground">Ghi chú bác sĩ mới nhất</h2>
+        <Panel icon={Stethoscope} title="Ghi chú bác sĩ mới nhất">
           {latestReview ? (
-            <Link href={latestReview.href} className="group mt-4 flex flex-1 flex-col gap-3">
+            <Link href={latestReview.href} className="group flex flex-1 flex-col gap-4">
               <span className="flex items-center gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-teal-deep/10">
-                  <Stethoscope className="h-4 w-4 text-teal-deep" strokeWidth={1.75} />
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-linear-to-br from-teal to-teal-deep text-white ring-4 ring-teal-deep/10">
+                  <Stethoscope className="h-4 w-4" strokeWidth={1.75} />
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold text-foreground">{latestReview.doctorName}</span>
@@ -335,10 +374,12 @@ export default async function PatientOverviewPage() {
                 </span>
               </span>
               {notePreview(latestReview.note) && (
-                <p className="text-sm leading-relaxed text-foreground/90">“{notePreview(latestReview.note)}”</p>
+                <blockquote className="border-l-2 border-teal-deep/40 pl-4 text-sm leading-relaxed text-foreground/90">
+                  {notePreview(latestReview.note)}
+                </blockquote>
               )}
               {(latestReview.followUp || latestReview.recommendation) && (
-                <span className="mt-auto flex items-start gap-2 rounded-2xl bg-secondary/70 px-4 py-3 text-sm">
+                <span className="mt-auto flex items-start gap-3 rounded-xl border border-border/70 bg-secondary/50 px-4 py-3 text-sm">
                   <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-teal-deep" strokeWidth={1.75} />
                   <span>
                     {latestReview.followUp ? (
@@ -354,40 +395,127 @@ export default async function PatientOverviewPage() {
                   </span>
                 </span>
               )}
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-teal-deep">
+                Xem chi tiết
+                <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" strokeWidth={2} />
+              </span>
             </Link>
           ) : (
-            <p className="mt-4 text-sm text-muted-foreground">
-              Chưa có ghi chú nào. Khi bác sĩ xem lại kết quả sàng lọc của bạn, ghi chú sẽ hiện ở đây.
-            </p>
+            <EmptyState icon={Stethoscope} text="Khi bác sĩ xem lại kết quả sàng lọc của bạn, ghi chú sẽ hiện ở đây." />
           )}
-        </section>
+        </Panel>
       </div>
 
       {/* ⑤ Recent activity */}
       {hasAny && (
-        <section className="rounded-3xl border border-border/60 bg-card/80 p-6 backdrop-blur-xl">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="font-condensed text-[11px] uppercase tracking-wider text-muted-foreground">Hoạt động gần đây</h2>
-            <Link href="/patient/history" className="group inline-flex items-center gap-1 text-xs font-medium text-teal-deep">
+        <Panel
+          icon={History}
+          title="Hoạt động gần đây"
+          action={
+            <Link
+              href="/patient/history"
+              className="group inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-teal-deep transition-colors hover:bg-teal-deep/10"
+            >
               Xem sổ khám mắt
               <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" strokeWidth={2} />
             </Link>
-          </div>
-          <ul className="mt-3 divide-y divide-border/70">
+          }
+          flush
+        >
+          <ul className="divide-y divide-border/60">
             {activity.map((a) => (
               <li key={a.key}>
-                <Link href={a.href} className="group flex items-center gap-3 py-3 text-sm">
-                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: a.color }} />
-                  <span className="w-44 shrink-0 truncate text-muted-foreground">{a.label}</span>
-                  <span className="min-w-0 flex-1 truncate font-medium text-foreground">{a.summary}</span>
+                <Link
+                  href={a.href}
+                  className="group flex items-center gap-4 px-6 py-3.5 text-sm transition-colors hover:bg-secondary/40"
+                >
+                  <span
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full"
+                    style={{ backgroundColor: `color-mix(in oklab, ${a.color} 12%, transparent)` }}
+                  >
+                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: a.color }} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium text-foreground">{a.summary}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{a.label}</span>
+                  </span>
                   <span className="shrink-0 font-mono text-xs text-muted-foreground">{fmtDate(a.date)}</span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 transition-all group-hover:translate-x-0.5 group-hover:text-foreground" strokeWidth={1.75} />
                 </Link>
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       )}
+    </div>
+  );
+}
+
+/** The dashboard's one card anatomy: an icon + title header row (optional
+ * description, count badge and trailing action), then the body. `flush`
+ * drops the body padding for edge-to-edge lists. */
+function Panel({
+  icon: Icon,
+  title,
+  description,
+  count,
+  action,
+  tone,
+  flush = false,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description?: string;
+  count?: number;
+  action?: React.ReactNode;
+  tone?: "warn";
+  flush?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04)]">
+      <header className="flex items-center justify-between gap-4 border-b border-border/60 px-6 py-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            className={
+              "grid h-8 w-8 shrink-0 place-items-center rounded-lg " +
+              (tone === "warn" ? "bg-sev-3/10 text-sev-3" : "bg-secondary text-foreground/70")
+            }
+          >
+            <Icon className="h-4 w-4" strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              {title}
+              {count !== undefined && (
+                <span
+                  className={
+                    "rounded-full px-1.5 py-px font-mono text-[10px] " +
+                    (tone === "warn" ? "bg-sev-3/15 text-sev-3" : "bg-secondary text-muted-foreground")
+                  }
+                >
+                  {count}
+                </span>
+              )}
+            </h2>
+            {description && <p className="truncate text-xs text-muted-foreground">{description}</p>}
+          </div>
+        </div>
+        {action}
+      </header>
+      <div className={flush ? "flex flex-1 flex-col" : "flex flex-1 flex-col p-5 sm:p-6"}>{children}</div>
+    </section>
+  );
+}
+
+function EmptyState({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border px-6 py-10 text-center">
+      <span className="grid h-10 w-10 place-items-center rounded-full bg-secondary">
+        <Icon className="h-4.5 w-4.5 text-muted-foreground" strokeWidth={1.75} />
+      </span>
+      <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">{text}</p>
     </div>
   );
 }

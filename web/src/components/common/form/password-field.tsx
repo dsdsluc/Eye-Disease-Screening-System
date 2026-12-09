@@ -60,15 +60,15 @@ export function PasswordField({
           placeholder={placeholder}
           autoComplete={autoComplete}
           className={cn(
-            "h-11 w-full rounded-xl border border-border bg-background pr-11 text-sm text-foreground outline-none transition-shadow placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-            icon ? "h-12 pl-10.5" : "pl-3.5"
+            "h-11 w-full rounded-xl border border-border bg-card pr-11 text-sm text-foreground shadow-[0_1px_2px_rgba(23,19,16,0.04)] outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground/70 hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/15",
+            icon ? "pl-10.5" : "pl-3.5"
           )}
         />
         <button
           type="button"
           onClick={() => setShow((v) => !v)}
           aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-          className="absolute top-1/2 right-3.5 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+          className="absolute top-1/2 right-2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
           {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>

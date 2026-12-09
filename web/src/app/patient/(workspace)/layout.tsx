@@ -19,7 +19,9 @@ export default function PatientWorkspaceLayout({ children }: { children: React.R
   const onScreening = usePathname().startsWith("/patient/screening/");
 
   return (
-    <div className="flex flex-1 flex-col">
+    // Faintly warm canvas so the white cards lift off the page (dashboard
+    // convention) instead of white-on-white.
+    <div className="flex flex-1 flex-col bg-[#faf8f4]">
       <PatientHeader />
       {children}
       {!onScreening && (

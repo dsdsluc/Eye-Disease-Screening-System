@@ -23,6 +23,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { SectionHeading } from "@/components/landing/section-heading";
 import { cn } from "@/lib/utils";
 
 type Step = {
@@ -158,28 +159,15 @@ export function HowItWorks() {
   const lastLiveIndex = flow.steps.reduce((acc, s, i) => (s.upcoming ? acc : i), 0);
 
   return (
-    <section id="cach-hoat-dong" className="bg-secondary/40 py-24">
+    <section id="cach-hoat-dong" className="scroll-mt-24 border-y border-border/60 bg-secondary/40 py-28">
       <div className="mx-auto max-w-6xl px-6">
-        <motion.p
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.5 }}
-          className="mb-3 font-condensed text-xs uppercase tracking-[0.3em] text-teal-deep"
-        >
-          Quy trình
-        </motion.p>
-        <motion.h2
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.5, delay: 0.05 }}
-          className="text-2xl leading-snug font-semibold tracking-tight text-foreground sm:text-3xl"
-        >
-          Ba luồng làm việc, từ ảnh chụp đến bác sĩ xác nhận.
-        </motion.h2>
+        <SectionHeading
+          eyebrow="Quy trình"
+          title="Ba luồng làm việc, từ ảnh chụp đến bác sĩ xác nhận."
+          description="Chọn một góc nhìn để xem từng bước — phần đã hoạt động và phần sắp ra mắt."
+        />
 
-        <div className="mt-10 flex flex-col gap-4">
+        <div className="mt-12 flex flex-col gap-4">
           {/* Same card language as FeatureCard above (rounded-3xl, card/80 +
               backdrop-blur, tinted icon disc, condensed-caps caption); the
               active tab gets the glossy/bubble treatment reserved for

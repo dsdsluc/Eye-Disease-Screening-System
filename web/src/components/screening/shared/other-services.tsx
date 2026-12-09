@@ -84,16 +84,16 @@ export function OtherServicesContent({
             <Link
               href={(forPatient && svc.patientHref) || svc.href}
               style={{ "--accent": svc.color } as React.CSSProperties}
-              className="group -mx-2 flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-card"
+              className="group -mx-2 flex items-center gap-3 rounded-xl border border-transparent px-2 py-2.5 transition-colors hover:border-border/70 hover:bg-secondary/50"
             >
               <span
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
                 style={{ backgroundColor: "color-mix(in oklab, var(--accent) 12%, transparent)" }}
               >
                 <svc.icon className="h-3.5 w-3.5" strokeWidth={1.75} style={{ color: "var(--accent)" }} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm text-foreground">{svc.title}</span>
+                <span className="block text-sm font-medium text-foreground">{svc.title}</span>
                 <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{svc.body}</span>
               </span>
               <ArrowRight

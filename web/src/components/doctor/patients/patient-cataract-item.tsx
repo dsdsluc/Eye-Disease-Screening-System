@@ -15,7 +15,7 @@ export function PatientCataractItem({ screening }: { screening: ReviewedCataract
   return (
     <Link
       href={`/doctor/cataract/${screening.id}`}
-      className="group flex items-center gap-3 rounded-xl border border-border/60 bg-card px-4 py-3 transition-colors hover:bg-secondary/40"
+      className="group flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-secondary/40"
     >
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-foreground">

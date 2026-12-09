@@ -85,12 +85,12 @@ export function DoctorModelSidebar({ pending }: { pending: Record<DoctorModelKey
       initial={false}
       animate={{ width: open ? OPEN_WIDTH : RAIL_WIDTH }}
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className="sticky top-[60px] hidden h-[calc(100dvh-60px)] shrink-0 overflow-hidden border-r border-border/70 bg-linear-to-b from-secondary/60 via-background to-background lg:block"
+      className="sticky top-[65px] hidden h-[calc(100dvh-65px)] shrink-0 overflow-hidden border-r border-border/60 bg-card/60 backdrop-blur-xl lg:block"
     >
       <div className="flex h-full flex-col px-3 py-5">
         {/* Title + toggle */}
         <div className={cn("mb-4 flex items-center", open ? "justify-between pl-3" : "justify-center")}>
-          {open && <p className="font-condensed text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Khu làm việc</p>}
+          {open && <p className="text-xs font-semibold text-muted-foreground">Khu làm việc</p>}
           <button
             type="button"
             onClick={toggle}
@@ -102,7 +102,7 @@ export function DoctorModelSidebar({ pending }: { pending: Record<DoctorModelKey
           </button>
         </div>
 
-        <nav className="flex flex-col gap-2">
+        <nav className="flex flex-col gap-1">
           <SidebarRow
             open={open}
             href="/doctor/queue"
@@ -113,7 +113,7 @@ export function DoctorModelSidebar({ pending }: { pending: Record<DoctorModelKey
             tip="Ca bệnh nhân tự sàng lọc online đang chờ bác sĩ xem, mọi bệnh"
             count={totalPending}
           />
-          <div className="mx-3 my-2 h-px bg-border/70" />
+          <div className={cn("my-2 h-px bg-border/70", open ? "mx-3" : "mx-2")} />
           {MODELS.map((m) => (
             <SidebarRow
               key={m.key}
@@ -167,9 +167,14 @@ function SidebarRow({
         />
       )}
       <span className="relative shrink-0">
-        <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} style={{ color }} />
+        <span
+          className="grid h-7 w-7 place-items-center rounded-lg"
+          style={{ backgroundColor: `color-mix(in oklab, ${color} 10%, transparent)` }}
+        >
+          <Icon className="h-4 w-4" strokeWidth={1.75} style={{ color }} />
+        </span>
         {!open && count !== null && count > 0 && (
-          <span className="absolute -top-2 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-teal-deep px-1 font-mono text-[9px] font-semibold text-paper">
+          <span className="absolute -top-1.5 -right-2 grid h-4 min-w-4 place-items-center rounded-full bg-teal-deep px-1 font-mono text-[9px] font-semibold text-paper ring-2 ring-card">
             {count > 99 ? "99+" : count}
           </span>
         )}
@@ -178,7 +183,12 @@ function SidebarRow({
         <>
           <span className="min-w-0 flex-1 truncate text-sm">{title}</span>
           {count !== null && (
-            <span className={cn("font-mono text-xs", count > 0 ? "font-semibold text-foreground" : "text-muted-foreground/60")}>
+            <span
+              className={cn(
+                "min-w-6 rounded-full px-1.5 py-px text-center font-mono text-[11px]",
+                count > 0 ? "bg-teal-deep/10 font-semibold text-teal-deep" : "text-muted-foreground/50"
+              )}
+            >
               {count}
             </span>
           )}
@@ -188,10 +198,12 @@ function SidebarRow({
   );
 
   const className = cn(
-    "relative flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors",
+    "relative flex items-center gap-3 rounded-xl px-3 py-2 transition-colors",
     !open && "justify-center px-0",
-    active ? "bg-card font-medium text-foreground shadow-sm" : "text-muted-foreground",
-    href && !active && "hover:bg-card/70 hover:text-foreground"
+    active
+      ? "bg-card font-medium text-foreground shadow-[0_1px_3px_rgba(23,19,16,0.1)] ring-1 ring-border/60"
+      : "text-muted-foreground",
+    href && !active && "hover:bg-secondary/70 hover:text-foreground"
   );
 
   const content = (

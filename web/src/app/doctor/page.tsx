@@ -31,7 +31,8 @@ function fmtTime(d: Date) {
   return d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
 }
 
-const cardClass = "rounded-3xl border border-border/70 bg-card";
+const cardClass =
+  "overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04)]";
 
 /** "Tổng quan" -- the doctor's day at a glance, built around lượt khám:
  * greeting + quick actions, today's numbers, the visits still open, the
@@ -128,14 +129,14 @@ export default async function DoctorDashboardPage() {
         <div className="flex shrink-0 items-center gap-2">
           <Link
             href="/doctor/encounters"
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-teal-deep/40 hover:text-teal-deep"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-secondary"
           >
             <ClipboardList className="h-4 w-4" strokeWidth={1.75} />
             Ca đã khám
           </Link>
           <Link
             href="/doctor/new-case"
-            className="glossy shadow-bubble inline-flex items-center gap-1.5 rounded-full bg-teal-deep px-4 py-2 text-sm font-medium text-paper transition-transform hover:scale-[1.02]"
+            className="glossy shadow-bubble inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-transform active:scale-[0.98]"
           >
             <FilePlus2 className="h-4 w-4" strokeWidth={1.75} />
             Ca mới
@@ -144,19 +145,25 @@ export default async function DoctorDashboardPage() {
       </section>
 
       {/* Stats */}
-      <section className="grid grid-cols-2 gap-4 @4xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
         {stats.map(({ label, value, icon: Icon, href, tone }) => (
           <Link
             key={label}
             href={href}
-            className={`${cardClass} group flex items-center gap-4 px-5 py-4 transition-colors hover:border-teal-deep/30`}
+            className={`${cardClass} group flex flex-col px-5 py-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-12px_rgba(23,19,16,0.18)]`}
           >
-            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${tone}`}>
-              <Icon className="h-5 w-5" strokeWidth={1.75} />
+            <span className="flex items-center justify-between gap-2">
+              <span className="truncate text-xs font-medium text-muted-foreground">{label}</span>
+              <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${tone}`}>
+                <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </span>
             </span>
-            <span className="min-w-0">
-              <span className="block font-mono text-2xl font-semibold leading-none text-foreground">{value}</span>
-              <span className="mt-1 block truncate text-xs text-muted-foreground">{label}</span>
+            <span className="mt-2 flex items-end justify-between gap-2">
+              <span className="font-mono text-3xl font-semibold tracking-tight text-foreground">{value}</span>
+              <ArrowRight
+                className="mb-1 h-3.5 w-3.5 text-muted-foreground/50 transition-all group-hover:translate-x-0.5 group-hover:text-foreground"
+                strokeWidth={1.75}
+              />
             </span>
           </Link>
         ))}
@@ -165,18 +172,24 @@ export default async function DoctorDashboardPage() {
       <div className="grid grid-cols-1 items-start gap-6 @5xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         {/* Open visits */}
         <section className={cardClass}>
-          <div className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5 sm:px-6">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Hourglass className="h-4 w-4 text-gold-deep" strokeWidth={1.75} />
+          <div className="flex items-center justify-between gap-3 border-b border-border/60 px-5 py-4 sm:px-6">
+            <h2 className="flex items-center gap-3 text-sm font-semibold text-foreground">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gold/15 text-gold-deep">
+                <Hourglass className="h-4 w-4" strokeWidth={1.75} />
+              </span>
               Lượt khám đang mở
+              <span className="rounded-full bg-secondary px-1.5 py-px font-mono text-[10px] font-normal text-muted-foreground">{openCount}</span>
             </h2>
-            <Link href="/doctor/encounters" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-teal-deep">
+            <Link href="/doctor/encounters" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-teal-deep transition-colors hover:bg-teal-deep/10">
               Xem tất cả
               <ArrowRight className="h-3 w-3" strokeWidth={1.75} />
             </Link>
           </div>
           {openEncounters.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+            <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-secondary">
+                <ClipboardList className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} />
+              </span>
               <p className="text-sm text-muted-foreground">Không có lượt khám nào đang mở.</p>
               <Link href="/doctor/new-case" className="inline-flex items-center gap-1.5 text-sm font-medium text-teal-deep hover:underline">
                 <FilePlus2 className="h-4 w-4" strokeWidth={1.75} />
@@ -214,7 +227,10 @@ export default async function DoctorDashboardPage() {
                         <ImageIcon className="h-3 w-3" strokeWidth={1.75} />
                         {c.images}
                       </span>
-                      <span className="shrink-0 rounded-full bg-gold/15 px-2.5 py-1 text-[11px] font-medium text-gold-deep">{step}</span>
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gold-deep/20 bg-gold/10 px-2.5 py-1 text-[11px] font-medium text-gold-deep">
+                        <span className="h-1.5 w-1.5 rounded-full bg-gold-deep" />
+                        {step}
+                      </span>
                     </Link>
                   </li>
                 );
@@ -226,14 +242,16 @@ export default async function DoctorDashboardPage() {
         <div className="flex flex-col gap-6">
           {/* Upcoming follow-ups */}
           <section className={cardClass}>
-            <div className="border-b border-border/70 px-5 py-3.5">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <CalendarClock className="h-4 w-4 text-teal-deep" strokeWidth={1.75} />
+            <div className="flex items-center justify-between gap-3 border-b border-border/60 px-5 py-4 sm:px-6">
+              <h2 className="flex items-center gap-3 text-sm font-semibold text-foreground">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-teal-deep/10 text-teal-deep">
+                <CalendarClock className="h-4 w-4" strokeWidth={1.75} />
+              </span>
                 Hẹn tái khám 30 ngày tới
               </h2>
             </div>
             {upcoming.length === 0 ? (
-              <p className="px-5 py-6 text-center text-sm text-muted-foreground">Không có lịch hẹn.</p>
+              <p className="px-5 py-8 text-center text-sm text-muted-foreground">Không có lịch hẹn trong 30 ngày tới.</p>
             ) : (
               <ul className="divide-y divide-border/60">
                 {upcoming.map((e) => {
@@ -242,7 +260,7 @@ export default async function DoctorDashboardPage() {
                   return (
                     <li key={e.id}>
                       <Link href={`/doctor/encounters/${e.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-secondary/40">
-                        <span className="grid w-11 shrink-0 place-items-center rounded-xl bg-teal-deep/10 py-1 text-teal-deep">
+                        <span className="grid w-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-teal-deep/20 bg-card py-1 text-teal-deep shadow-xs">
                           <span className="font-mono text-sm font-semibold leading-none">{d.getDate().toString().padStart(2, "0")}</span>
                           <span className="text-[10px]">Th{d.getMonth() + 1}</span>
                         </span>
@@ -261,9 +279,11 @@ export default async function DoctorDashboardPage() {
 
           {/* Recently concluded */}
           <section className={cardClass}>
-            <div className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <Stethoscope className="h-4 w-4 text-sev-0" strokeWidth={1.75} />
+            <div className="flex items-center justify-between gap-3 border-b border-border/60 px-5 py-4 sm:px-6">
+              <h2 className="flex items-center gap-3 text-sm font-semibold text-foreground">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sev-0/12 text-sev-0">
+                <Stethoscope className="h-4 w-4" strokeWidth={1.75} />
+              </span>
                 Vừa hoàn tất
               </h2>
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
@@ -272,7 +292,7 @@ export default async function DoctorDashboardPage() {
               </span>
             </div>
             {recentDone.length === 0 ? (
-              <p className="px-5 py-6 text-center text-sm text-muted-foreground">Chưa có lượt khám hoàn tất.</p>
+              <p className="px-5 py-8 text-center text-sm text-muted-foreground">Chưa có lượt khám hoàn tất.</p>
             ) : (
               <ul className="divide-y divide-border/60">
                 {recentDone.map((e) => (

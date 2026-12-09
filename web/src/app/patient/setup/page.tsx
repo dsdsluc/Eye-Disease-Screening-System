@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, HeartPulse, IdCard, Phone, UserRound, UserRoundPen, type LucideIcon } from "lucide-react";
+import { FundasMark } from "@/components/common/layout/site-header";
 
 import { useAuth } from "@/lib/auth/auth-context";
 import { routeForRole } from "@/lib/auth/account";
@@ -11,8 +12,8 @@ import { FormMessage } from "@/components/common/form/form-message";
 import { Button } from "@/components/ui/button";
 
 const inputClass =
-  "h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground outline-none transition-shadow placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
-const labelClass = "text-xs font-medium text-muted-foreground";
+  "h-11 w-full rounded-xl border border-border bg-card px-3.5 text-sm text-foreground shadow-[0_1px_2px_rgba(23,19,16,0.04)] outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/15";
+const labelClass = "text-[13px] font-medium text-foreground/80";
 
 const EMPTY = {
   fullName: "",
@@ -83,9 +84,34 @@ export default function PatientSetupPage() {
   }
 
   return (
-    <div className="flex flex-1 flex-col">
-      <main className="flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-14">
-        <div className="relative w-full max-w-5xl overflow-hidden rounded-[2rem] border border-border/60 bg-linear-to-br from-secondary/70 via-background to-background px-6 py-10 sm:rounded-[2.75rem] sm:px-12 sm:py-12">
+    <div className="flex min-h-dvh flex-1 flex-col bg-[#faf8f4]">
+      {/* Slim onboarding bar: brand on the left, where this step sits on the right */}
+      <header className="border-b border-border/60 bg-card/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+          <span className="flex items-center gap-2.5 font-display text-[17px] font-semibold tracking-tight text-foreground">
+            <FundasMark className="h-8 w-8" />
+            Fundas
+          </span>
+          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <span className="grid h-5 w-5 place-items-center rounded-full bg-teal-deep text-paper">
+                <Check className="h-3 w-3" strokeWidth={3} />
+              </span>
+              <span className="hidden sm:inline">Tạo tài khoản</span>
+            </span>
+            <span className="h-px w-6 bg-teal-deep" />
+            <span className="flex items-center gap-1.5 font-medium text-foreground">
+              <span className="grid h-5 w-5 place-items-center rounded-full bg-teal-deep font-mono text-[10px] text-paper ring-4 ring-teal-deep/15">
+                2
+              </span>
+              Hồ sơ
+            </span>
+          </span>
+        </div>
+      </header>
+
+      <main className="flex flex-1 justify-center px-4 py-8 sm:px-6 sm:py-12">
+        <div className="relative w-full max-w-5xl overflow-hidden rounded-[1.75rem] border border-border/70 bg-card px-6 py-8 shadow-[0_1px_2px_rgba(23,19,16,0.04),0_24px_48px_-28px_rgba(23,19,16,0.18)] sm:px-12 sm:py-10">
           <form
             className="flex w-full flex-col gap-10"
             onSubmit={(e) => {
@@ -93,14 +119,20 @@ export default function PatientSetupPage() {
               create("save");
             }}
           >
-            <header className="border-b border-border pb-8">
-              <div className="flex flex-col gap-2">
-                <p className="font-condensed text-xs uppercase tracking-[0.3em] text-teal-deep">Fundas · Hồ sơ bệnh nhân</p>
+            <header className="flex flex-col gap-5 border-b border-border/60 pb-8 sm:flex-row sm:items-center">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-teal to-teal-deep text-white shadow-sm ring-4 ring-teal-deep/10">
+                <UserRoundPen className="h-6 w-6" strokeWidth={1.75} />
+              </span>
+              <div className="flex min-w-0 flex-col gap-1.5">
                 <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Hoàn thiện hồ sơ bệnh nhân</h1>
+                <p className="max-w-2xl text-sm text-muted-foreground">
+                  Thông tin giúp bác sĩ đọc kết quả sàng lọc chính xác hơn. Chỉ mất khoảng một phút — bạn có thể bỏ qua và
+                  bổ sung sau trong mục Hồ sơ.
+                </p>
               </div>
             </header>
 
-            <Section title="Thông tin cá nhân">
+            <Section title="Thông tin cá nhân" icon={UserRound}>
               <label className="flex flex-col gap-1.5 sm:col-span-2">
                 <span className={labelClass}>Họ và tên</span>
                 <input value={fullName} onChange={set("fullName")} className={inputClass} />
@@ -126,7 +158,7 @@ export default function PatientSetupPage() {
               </label>
             </Section>
 
-            <Section title="Liên hệ">
+            <Section title="Liên hệ" icon={Phone}>
               <label className="flex flex-col gap-1.5">
                 <span className={labelClass}>Số điện thoại</span>
                 <input type="tel" value={draft.phone} onChange={set("phone")} className={inputClass} />
@@ -150,7 +182,7 @@ export default function PatientSetupPage() {
               </label>
             </Section>
 
-            <Section title="Giấy tờ">
+            <Section title="Giấy tờ" icon={IdCard}>
               <label className="flex flex-col gap-1.5 sm:col-span-2">
                 <span className={labelClass}>Số CCCD</span>
                 <input value={draft.nationalId} onChange={set("nationalId")} className={inputClass} />
@@ -161,7 +193,7 @@ export default function PatientSetupPage() {
               </label>
             </Section>
 
-            <Section title="Thông tin y tế">
+            <Section title="Thông tin y tế" icon={HeartPulse}>
               <label className="flex flex-col gap-1.5">
                 <span className={labelClass}>Nhóm máu</span>
                 <select value={draft.bloodType} onChange={set("bloodType")} className={inputClass}>
@@ -195,18 +227,19 @@ export default function PatientSetupPage() {
             </Section>
 
             {error && (
-              <FormMessage kind="error" className="rounded-lg bg-destructive/10 px-3 py-2.5">
+              <FormMessage kind="error" className="rounded-xl border border-destructive/20 bg-destructive/10 px-3.5 py-2.5">
                 {error}
               </FormMessage>
             )}
 
-            <div className="flex flex-col-reverse gap-3 border-t border-border pt-8 sm:flex-row sm:justify-end">
+            <div className="flex flex-col-reverse gap-3 border-t border-border/60 pt-8 sm:flex-row sm:items-center sm:justify-end">
+              <p className="text-xs text-muted-foreground sm:mr-auto">Mọi trường đều không bắt buộc.</p>
               <Button
                 type="button"
                 variant="outline"
                 disabled={submitting !== null}
                 onClick={() => create("skip")}
-                className="h-11 rounded-full px-6"
+                className="h-11 rounded-full bg-card px-6 shadow-xs"
               >
                 {submitting === "skip" ? "Đang tạo…" : "Bỏ qua"}
               </Button>
@@ -230,10 +263,15 @@ export default function PatientSetupPage() {
 
 /** One titled group of fields: title on the left, a 4-column field grid on
  * the right (lg+); stacks on smaller screens. */
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, icon: Icon, children }: { title: string; icon: LucideIcon; children: React.ReactNode }) {
   return (
-    <section className="grid gap-5 lg:grid-cols-[11rem_1fr] lg:gap-8">
-      <h2 className="text-sm font-semibold text-foreground lg:pt-7">{title}</h2>
+    <section className="grid gap-5 lg:grid-cols-[12rem_1fr] lg:gap-8">
+      <h2 className="flex items-center gap-2.5 text-sm font-semibold text-foreground lg:items-start lg:pt-6">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-teal-deep/10 text-teal-deep">
+          <Icon className="h-4 w-4" strokeWidth={1.75} />
+        </span>
+        <span className="lg:pt-1.5">{title}</span>
+      </h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">{children}</div>
     </section>
   );

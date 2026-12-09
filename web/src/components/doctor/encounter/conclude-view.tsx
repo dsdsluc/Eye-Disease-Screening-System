@@ -72,11 +72,12 @@ export type ConcludeData = {
   initial: ConclusionInput;
 };
 
-const cardClass = "rounded-3xl border border-border/70 bg-card";
+const cardClass =
+  "overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04)]";
 const inputClass =
-  "h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition-shadow placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground shadow-[0_1px_2px_rgba(23,19,16,0.04)] outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/15 disabled:bg-secondary/30 disabled:hover:border-border";
 const textareaClass =
-  "w-full rounded-2xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-shadow placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "w-full resize-y rounded-xl border border-border bg-card px-4 py-3 leading-relaxed text-sm text-foreground shadow-[0_1px_2px_rgba(23,19,16,0.04)] outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/15 disabled:bg-secondary/30 disabled:hover:border-border";
 
 const ADVICE_SUGGESTIONS = [
   "Kiểm soát đường huyết, mục tiêu HbA1c < 7%.",
@@ -113,11 +114,15 @@ function SectionCard({
 }) {
   return (
     <section className={cardClass}>
-      <div className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <Icon className="h-4 w-4 text-teal-deep" strokeWidth={1.75} />
-          <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-          {hint && <span className="hidden text-xs text-muted-foreground @2xl:inline">· {hint}</span>}
+      <div className="flex items-center justify-between gap-3 border-b border-border/60 px-5 py-3.5 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-teal-deep/10 text-teal-deep">
+            <Icon className="h-4 w-4" strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-semibold text-foreground">{title}</h2>
+            {hint && <p className="hidden truncate text-xs text-muted-foreground @2xl:block">{hint}</p>}
+          </div>
         </div>
         {action}
       </div>
@@ -177,7 +182,7 @@ function FollowUpPicker({
                   ? urgent
                     ? "border-transparent bg-sev-4 text-white shadow-sm"
                     : "border-transparent bg-teal-deep text-paper shadow-sm"
-                  : "border-border bg-background hover:-translate-y-0.5 hover:border-foreground/20"
+                  : "border-border bg-card shadow-xs hover:-translate-y-0.5 hover:border-foreground/20"
               )}
             >
               <span className={cn("text-sm font-semibold", !active && (urgent ? "text-sev-4" : "text-foreground"))}>{it.label}</span>
@@ -204,11 +209,11 @@ function FollowUpPicker({
       {/* Resulting appointment */}
       <div
         className={cn(
-          "flex flex-wrap items-center gap-4 rounded-2xl px-4 py-3",
-          date ? "bg-teal-deep/6 ring-1 ring-teal-deep/15" : "bg-secondary/50"
+          "flex flex-wrap items-center gap-4 rounded-xl border px-4 py-3",
+          date ? "border-teal-deep/20 bg-teal-deep/5" : "border-dashed border-border bg-secondary/30"
         )}
       >
-        <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl", date ? "bg-teal-deep text-paper" : "bg-background text-muted-foreground")}>
+        <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl", date ? "bg-teal-deep text-paper shadow-sm" : "bg-card text-muted-foreground ring-1 ring-border")}>
           <CalendarDays className="h-5 w-5" strokeWidth={1.75} />
         </span>
         <div className="min-w-0 flex-1">
@@ -278,9 +283,9 @@ function AiDraftButton({
           setOpen(true);
           if (!draft && !loading) generate();
         }}
-        className="inline-flex items-center gap-1.5 rounded-full border border-teal-deep/30 bg-teal-deep/8 px-3 py-1.5 text-xs font-medium text-teal-deep transition-colors hover:bg-teal-deep/15"
+        className="group/ai inline-flex h-8 items-center gap-1.5 rounded-full border border-teal-deep/25 bg-linear-to-r from-teal-deep/10 to-gold/10 px-3.5 text-xs font-medium text-teal-deep shadow-xs transition-all hover:border-teal-deep/40 hover:shadow-sm"
       >
-        <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
+        <Sparkles className="h-3.5 w-3.5 transition-transform group-hover/ai:rotate-12" strokeWidth={1.75} />
         Gợi ý bằng AI
       </button>
 
@@ -373,7 +378,7 @@ function AiDraftButton({
 function DraftBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-1 font-condensed text-[11px] uppercase tracking-[0.2em] text-teal-deep">{title}</p>
+      <p className="mb-2 inline-flex w-fit items-center rounded-md bg-teal-deep/10 px-2 py-0.5 font-condensed text-[10px] font-semibold uppercase tracking-wider text-teal-deep">{title}</p>
       {children}
     </div>
   );
@@ -384,7 +389,9 @@ function SubBlock({ icon: Icon, title, hint, children }: { icon: typeof Pill; ti
   return (
     <div className="py-5 first:pt-0 last:pb-0">
       <p className="mb-2.5 flex items-center gap-2 text-sm font-medium text-foreground">
-        <Icon className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
+        <span className="grid h-6 w-6 place-items-center rounded-md bg-secondary">
+          <Icon className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
+        </span>
         {title}
         {hint && <span className="text-xs font-normal text-muted-foreground">· {hint}</span>}
       </p>
@@ -428,21 +435,23 @@ export function ConcludeView({ data }: { data: ConcludeData }) {
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <section className={cn(cardClass, "overflow-hidden")}>
-        <div aria-hidden="true" className="h-1 bg-linear-to-r from-teal-deep via-gold to-maroon-deep opacity-80" />
-        {/* One horizontal row: back · title | patient ... code · status */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+      <section className={cardClass}>
+        {/* One horizontal row: back · title / patient ... allergies · code · status */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
           <Link
             href={`/doctor/encounters/${data.id}`}
             aria-label="Quay lại lượt khám"
             title="Quay lại lượt khám"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border text-muted-foreground transition-colors hover:border-teal-deep/40 hover:text-teal-deep"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:bg-secondary hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
           </Link>
-          <h1 className="shrink-0 text-lg font-semibold tracking-tight text-foreground">Kết luận lượt khám</h1>
-          <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
-          <p className="min-w-0 truncate text-sm text-muted-foreground">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-teal-deep/10 text-teal-deep ring-4 ring-teal-deep/5">
+            <ClipboardCheck className="h-5 w-5" strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0">
+          <h1 className="truncate text-lg font-semibold tracking-tight text-foreground sm:text-xl">Kết luận lượt khám</h1>
+          <p className="mt-0.5 min-w-0 truncate text-sm text-muted-foreground">
             <span className="font-medium text-foreground">{p.fullName}</span>
             <span className="mx-1.5 text-border">•</span>
             <span className="font-mono">{p.patientCode}</span>
@@ -453,15 +462,36 @@ export function ConcludeView({ data }: { data: ConcludeData }) {
               </>
             )}
           </p>
+          </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {p.allergies && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-sev-4/10 px-3 py-1 text-xs font-medium text-sev-4">
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-sev-4/20 bg-sev-4/10 px-3 text-xs font-medium text-sev-4">
                 <AlertTriangle className="h-3.5 w-3.5" strokeWidth={2} />
                 Dị ứng: {p.allergies}
               </span>
             )}
-            <span className="rounded-full bg-secondary px-3 py-1 font-mono text-sm font-semibold text-foreground">{data.code}</span>
-            <span className="rounded-full bg-secondary px-3 py-1 text-xs text-muted-foreground">{ENCOUNTER_STATUS_LABEL[data.status]}</span>
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-secondary/50 px-3 text-xs text-muted-foreground">
+              Mã CK
+              <span className="font-mono text-sm font-semibold text-foreground">{data.code}</span>
+            </span>
+            <span
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium",
+                data.status === "completed"
+                  ? "border-sev-0/20 bg-sev-0/10 text-sev-0"
+                  : data.status === "in_progress"
+                    ? "border-gold-deep/20 bg-gold/10 text-gold-deep"
+                    : "border-border bg-secondary text-muted-foreground"
+              )}
+            >
+              <span
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full",
+                  data.status === "completed" ? "bg-sev-0" : data.status === "in_progress" ? "bg-gold-deep" : "bg-muted-foreground/60"
+                )}
+              />
+              {ENCOUNTER_STATUS_LABEL[data.status]}
+            </span>
           </div>
         </div>
       </section>
@@ -530,7 +560,7 @@ export function ConcludeView({ data }: { data: ConcludeData }) {
                         key={x}
                         type="button"
                         onClick={() => set("advice", form.advice.trim() ? `${form.advice.trim()}\n${x}` : x)}
-                        className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-teal-deep/40 hover:text-teal-deep"
+                        className="inline-flex items-center gap-1 rounded-full border border-dashed border-border bg-card px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-solid hover:border-teal-deep/40 hover:bg-teal-deep/5 hover:text-teal-deep"
                       >
                         <Plus className="h-3 w-3" strokeWidth={2} />
                         {x}
@@ -563,7 +593,7 @@ export function ConcludeView({ data }: { data: ConcludeData }) {
         </div>
 
         {/* Side: findings + actions */}
-        <aside className="flex flex-col gap-6 @5xl:sticky @5xl:top-[84px]">
+        <aside className="flex flex-col gap-6 @5xl:sticky @5xl:top-[88px]">
           <FindingsPanel data={data} />
 
         </aside>
@@ -571,15 +601,15 @@ export function ConcludeView({ data }: { data: ConcludeData }) {
 
       {/* Footer actions -- sticks to the bottom of the viewport */}
       {!readOnly && (
-        <footer className="sticky bottom-4 z-10 flex flex-col gap-3 rounded-2xl border border-border/70 bg-card/90 px-5 py-3.5 shadow-[0_12px_32px_-16px_rgba(23,19,16,0.35)] backdrop-blur-xl @3xl:flex-row @3xl:items-center @3xl:justify-between">
+        <footer className="sticky bottom-4 z-10 flex flex-col gap-3 rounded-2xl border border-border/70 bg-card/85 px-5 py-3 shadow-[0_16px_40px_-16px_rgba(23,19,16,0.35)] ring-1 ring-black/[0.02] backdrop-blur-xl backdrop-saturate-150 @3xl:flex-row @3xl:items-center @3xl:justify-between">
           <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/70 px-2.5 py-1 text-muted-foreground">
               <Pill className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span className="font-medium text-foreground">
                 {form.prescriptions.length > 0 ? `${form.prescriptions.length} loại thuốc` : "Không kê thuốc"}
               </span>
             </span>
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/70 px-2.5 py-1 text-muted-foreground">
               <CalendarDays className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span className="font-medium text-foreground">
                 {form.followUpDate ? `Tái khám ${new Date(form.followUpDate).toLocaleDateString("vi-VN")}` : form.followUp ? `Tái khám ${form.followUp}` : "Không hẹn tái khám"}
@@ -588,14 +618,17 @@ export function ConcludeView({ data }: { data: ConcludeData }) {
             {error ? (
               <FormMessage kind="error">{error}</FormMessage>
             ) : savedAt ? (
-              <span className="text-xs text-sev-0">Đã lưu nháp lúc {savedAt.toLocaleTimeString("vi-VN")}</span>
+              <span className="inline-flex items-center gap-1.5 text-xs text-sev-0">
+                <span className="h-1.5 w-1.5 rounded-full bg-sev-0" />
+                Đã lưu nháp lúc {savedAt.toLocaleTimeString("vi-VN")}
+              </span>
             ) : !form.diagnosis.trim() && !form.conclusion.trim() ? (
               <span className="text-xs text-muted-foreground">Ghi chẩn đoán để hoàn tất.</span>
             ) : null}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {data.status !== "completed" && (
-              <Button type="button" variant="outline" onClick={() => save(false)} disabled={saving !== null} className="rounded-full">
+              <Button type="button" variant="outline" onClick={() => save(false)} disabled={saving !== null} className="h-10 rounded-full bg-card px-4 shadow-xs">
                 {saving === "draft" ? <Loader2 className="h-4 w-4 animate-spin" data-icon="inline-start" /> : <Save className="h-4 w-4" data-icon="inline-start" />}
                 Lưu nháp
               </Button>
@@ -604,7 +637,7 @@ export function ConcludeView({ data }: { data: ConcludeData }) {
               type="button"
               onClick={() => save(true)}
               disabled={saving !== null || (!form.diagnosis.trim() && !form.conclusion.trim())}
-              className="glossy shadow-bubble rounded-full"
+              className="glossy shadow-bubble h-10 rounded-full px-5"
             >
               {saving === "complete" ? <Loader2 className="h-4 w-4 animate-spin" data-icon="inline-start" /> : <ClipboardCheck className="h-4 w-4" data-icon="inline-start" />}
               {data.status === "completed" ? "Lưu kết luận" : "Hoàn tất lượt khám"}
@@ -632,7 +665,7 @@ function FindingsPanel({ data }: { data: ConcludeData }) {
   return (
     <section className={cn(cardClass, "flex max-h-[min(560px,calc(100dvh-220px))] flex-col overflow-hidden")}>
       {/* fixed head */}
-      <div className="shrink-0 border-b border-border/70 px-5 pt-4 pb-3.5">
+      <div className="shrink-0 border-b border-border/60 px-5 pt-4 pb-3.5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-foreground">Kết quả lượt khám</h2>
           {data.findings.length > 0 && (
@@ -645,7 +678,7 @@ function FindingsPanel({ data }: { data: ConcludeData }) {
         {vitals.length > 0 && (
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {vitals.map((v) => (
-              <span key={v.label} className="rounded-lg bg-secondary px-2 py-1 text-[11px] text-muted-foreground">
+              <span key={v.label} className="rounded-lg border border-border/60 bg-secondary/40 px-2 py-1 text-[11px] text-muted-foreground">
                 {v.label} <span className="font-medium text-foreground">{v.value}</span>
               </span>
             ))}
@@ -660,7 +693,11 @@ function FindingsPanel({ data }: { data: ConcludeData }) {
         ) : (
           <div className="flex flex-col gap-2">
             {services.map((service) => (
-              <div key={service} className="rounded-2xl bg-secondary/40 px-3.5 py-3">
+              <div
+                key={service}
+                className="relative overflow-hidden rounded-xl border border-border/60 bg-card px-3.5 py-3 pl-4"
+              >
+                <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5" style={{ backgroundColor: SERVICE_INFO[service].color }} />
                 <p className="flex items-center gap-2 text-xs font-medium text-foreground">
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: SERVICE_INFO[service].color }} />
                   {SERVICE_INFO[service].label}
@@ -755,8 +792,10 @@ function PrescriptionSection({
   return (
     <section className={cardClass}>
       <div className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <Pill className="h-4 w-4 text-teal-deep" strokeWidth={1.75} />
+        <div className="flex items-center gap-3">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-teal-deep/10 text-teal-deep">
+            <Pill className="h-4 w-4" strokeWidth={1.75} />
+          </span>
           <h2 className="text-sm font-semibold text-foreground">Đơn thuốc</h2>
           {items.length > 0 && (
             <span className="rounded-full bg-teal-deep/10 px-2 py-0.5 text-[11px] font-semibold text-teal-deep">{items.length}</span>
@@ -772,7 +811,7 @@ function PrescriptionSection({
 
       {items.length === 0 ? (
         <div className="flex flex-col items-center gap-3 px-6 py-9 text-center">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-secondary text-muted-foreground">
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-secondary text-muted-foreground">
             <Pill className="h-5 w-5" strokeWidth={1.5} />
           </span>
           <p className="text-sm text-muted-foreground">Chưa kê thuốc nào.</p>
@@ -786,7 +825,7 @@ function PrescriptionSection({
       ) : (
         <ol className="divide-y divide-border/70">
           {items.map((it, i) => (
-            <li key={i} className="flex items-start gap-3 px-5 py-3 sm:px-6">
+            <li key={i} className="flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-secondary/30 sm:px-6">
               <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-teal-deep text-[11px] font-semibold text-paper">{i + 1}</span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-foreground">
@@ -811,7 +850,10 @@ function PrescriptionSection({
       )}
 
       {missingDosage > 0 && (
-        <p className="border-t border-border/70 px-5 py-2.5 text-xs text-gold-deep sm:px-6">{missingDosage} thuốc chưa ghi liều dùng.</p>
+        <p className="flex items-center gap-1.5 border-t border-gold-deep/15 bg-gold/8 px-5 py-2.5 text-xs font-medium text-gold-deep sm:px-6">
+          <AlertTriangle className="h-3.5 w-3.5" strokeWidth={2} />
+          {missingDosage} thuốc chưa ghi liều dùng.
+        </p>
       )}
 
       {open && (
@@ -1000,7 +1042,7 @@ function PrescriptionDialog({
                         key={m.id}
                         type="button"
                         onClick={() => add(m)}
-                        className="group flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-card"
+                        className="group flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-all hover:bg-card hover:shadow-xs"
                       >
                         <span className="min-w-0 flex-1">
                           <span className="text-sm font-medium text-foreground">{m.name}</span>

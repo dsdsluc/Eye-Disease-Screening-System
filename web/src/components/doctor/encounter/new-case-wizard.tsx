@@ -34,13 +34,31 @@ import { FormMessage } from "@/components/common/form/form-message";
 import { Button } from "@/components/ui/button";
 
 const STEPS = [
-  { key: "patient", label: "Bệnh nhân" },
-  { key: "clinical", label: "Lâm sàng" },
-  { key: "review", label: "Xác nhận" },
+  {
+    key: "patient",
+    label: "Bệnh nhân",
+    hint: "Chọn hoặc đăng ký mới",
+    title: "Ai là bệnh nhân của lượt khám này?",
+    intro: "Tìm bệnh nhân đã có hồ sơ, hoặc đăng ký nhanh một bệnh nhân mới.",
+  },
+  {
+    key: "clinical",
+    label: "Lâm sàng",
+    hint: "Lý do khám & chỉ số",
+    title: "Thông tin lâm sàng",
+    intro: "Lý do khám và các chỉ số đo được hôm nay. Có thể bỏ trống những gì chưa đo.",
+  },
+  {
+    key: "review",
+    label: "Xác nhận",
+    hint: "Kiểm tra & tạo ca",
+    title: "Kiểm tra lại trước khi tạo",
+    intro: "Bấm “Sửa” ở từng khối để quay lại chỉnh. Sau khi tạo, bạn sẽ chỉ định dịch vụ và tải ảnh ở trang lượt khám.",
+  },
 ] as const;
 
 const inputClass =
-  "h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground outline-none transition-shadow placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "h-11 w-full rounded-xl border border-border bg-card px-3.5 text-sm text-foreground shadow-[0_1px_2px_rgba(23,19,16,0.04)] outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/15";
 
 const EMPTY_PATIENT: NewPatientInput = {
   fullName: "",
@@ -73,14 +91,10 @@ const EMPTY_CLINICAL: ClinicalInput = {
 function Labeled({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <label className={cn("flex flex-col gap-1.5", className)}>
-      <span className="text-sm font-medium text-foreground">{label}</span>
+      <span className="text-[13px] font-medium text-foreground/80">{label}</span>
       {children}
     </label>
   );
-}
-
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="font-condensed text-[11px] uppercase tracking-[0.2em] text-teal-deep">{children}</h3>;
 }
 
 /** "Ca mới" -- open a lượt khám in 3 steps: pick an existing patient (or
@@ -148,35 +162,41 @@ export function NewCaseWizard() {
   }
 
   return (
-    <div className="glossy shadow-bubble flex w-full flex-col overflow-hidden rounded-2xl border border-border/60 bg-card">
+    <div className="flex w-full flex-col overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04),0_24px_48px_-28px_rgba(23,19,16,0.18)]">
       {/* Stepper */}
-      <div className="flex items-center gap-2 border-b border-border/70 bg-secondary/40 px-6 py-5 sm:px-10">
+      <div className="flex items-center gap-3 border-b border-border/60 bg-secondary/30 px-6 py-5 sm:px-10">
         {STEPS.map((s, i) => (
           <div key={s.key} className="flex flex-1 items-center gap-2 last:flex-none">
             <button
               type="button"
               onClick={() => i < step && setStep(i)}
               disabled={i > step}
-              className="flex items-center gap-2 disabled:cursor-default"
+              className={cn(
+                "flex items-center gap-3 rounded-xl py-1 pr-3 pl-1 text-left transition-colors disabled:cursor-default",
+                i < step && "hover:bg-card"
+              )}
             >
               <span
                 className={cn(
-                  "grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold transition-colors",
+                  "grid h-8 w-8 shrink-0 place-items-center rounded-full font-mono text-xs font-semibold transition-all",
                   i < step && "bg-teal-deep text-paper",
-                  i === step && "bg-foreground text-background",
-                  i > step && "border border-border text-muted-foreground"
+                  i === step && "bg-teal-deep text-paper ring-4 ring-teal-deep/15",
+                  i > step && "border border-border bg-card text-muted-foreground"
                 )}
               >
                 {i < step ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : i + 1}
               </span>
-              <span className={cn("hidden text-sm sm:inline", i === step ? "font-medium text-foreground" : "text-muted-foreground")}>
-                {s.label}
+              <span className="hidden min-w-0 sm:block">
+                <span className={cn("block text-sm leading-tight", i === step ? "font-semibold text-foreground" : i < step ? "font-medium text-foreground/80" : "text-muted-foreground")}>
+                  {s.label}
+                </span>
+                <span className="block truncate text-[11px] text-muted-foreground">{s.hint}</span>
               </span>
             </button>
             {i < STEPS.length - 1 && (
-              <span className="h-px flex-1 bg-border">
+              <span className="h-0.5 flex-1 overflow-hidden rounded-full bg-border">
                 <motion.span
-                  className="block h-px bg-teal-deep"
+                  className="block h-0.5 rounded-full bg-teal-deep"
                   initial={false}
                   animate={{ width: i < step ? "100%" : "0%" }}
                   transition={{ duration: 0.35 }}
@@ -196,6 +216,13 @@ export function NewCaseWizard() {
             exit={{ opacity: 0, x: -12 }}
             transition={{ duration: 0.22 }}
           >
+            <div className="mb-8">
+              <p className="font-mono text-xs text-muted-foreground">
+                Bước {step + 1}/{STEPS.length}
+              </p>
+              <h2 className="mt-1 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">{STEPS[step].title}</h2>
+              <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">{STEPS[step].intro}</p>
+            </div>
             {step === 0 && (
               <PatientStep
                 mode={mode}
@@ -220,10 +247,9 @@ export function NewCaseWizard() {
             {step === 1 && (
               <div className="flex flex-col gap-8">
                 <section className="flex flex-col gap-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <SectionTitle>Lâm sàng</SectionTitle>
+                  <div className="flex flex-wrap items-center justify-between gap-2 empty:hidden">
                     {prefilledFrom && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-deep/20 bg-teal-deep/5 px-2.5 py-1 text-xs text-teal-deep">
                         <History className="h-3 w-3" strokeWidth={1.75} />
                         Lấy từ lần khám {prefilledFrom}
                       </span>
@@ -270,8 +296,8 @@ export function NewCaseWizard() {
                   </div>
 
                   {/* Per-eye readings */}
-                  <div className="overflow-hidden rounded-2xl border border-border/70">
-                    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] bg-secondary/50 px-4 py-2 text-xs text-muted-foreground">
+                  <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04)]">
+                    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 bg-secondary/40 px-4 py-2.5 text-xs font-medium text-muted-foreground">
                       <span />
                       <span>Mắt phải (MP)</span>
                       <span>Mắt trái (MT)</span>
@@ -362,7 +388,7 @@ export function NewCaseWizard() {
                   <ReviewClinical clinical={clinical} prefilledFrom={prefilledFrom} onEdit={() => setStep(1)} />
                 </div>
 
-                <p className="flex items-center gap-2 rounded-xl bg-teal-deep/8 px-4 py-3 text-sm text-teal-deep">
+                <p className="flex items-center gap-3 rounded-xl border border-teal-deep/15 bg-teal-deep/5 px-4 py-3 text-sm text-teal-deep">
                   <Camera className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                   Sau khi tạo, chỉ định dịch vụ và tải ảnh chụp ở trang lượt khám.
                 </p>
@@ -374,18 +400,37 @@ export function NewCaseWizard() {
         </AnimatePresence>
       </div>
 
-      <div className="flex items-center justify-between border-t border-border/70 px-6 py-5 sm:px-10">
-        <Button type="button" variant="outline" onClick={() => setStep((s) => Math.max(s - 1, 0))} disabled={step === 0 || submitting}>
+      <div className="flex items-center justify-between gap-3 border-t border-border/60 bg-secondary/30 px-6 py-4 sm:px-10">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setStep((s) => Math.max(s - 1, 0))}
+          disabled={step === 0 || submitting}
+          className="h-10 rounded-full bg-card px-4 shadow-xs"
+        >
           <ChevronLeft className="h-4 w-4" data-icon="inline-start" />
           Quay lại
         </Button>
+        <span className="hidden items-center gap-1.5 sm:flex" aria-hidden="true">
+          {STEPS.map((x, i) => (
+            <span
+              key={x.key}
+              className={cn("h-1.5 rounded-full transition-all", i === step ? "w-6 bg-teal-deep" : i < step ? "w-1.5 bg-teal-deep/50" : "w-1.5 bg-border")}
+            />
+          ))}
+        </span>
         {step < STEPS.length - 1 ? (
-          <Button type="button" onClick={() => canGoNext && setStep((s) => s + 1)} disabled={!canGoNext} className="glossy shadow-bubble">
+          <Button
+            type="button"
+            onClick={() => canGoNext && setStep((s) => s + 1)}
+            disabled={!canGoNext}
+            className="glossy shadow-bubble h-10 rounded-full px-5"
+          >
             Tiếp theo
             <ChevronRight className="h-4 w-4" data-icon="inline-end" />
           </Button>
         ) : (
-          <Button type="button" onClick={handleSubmit} disabled={submitting} className="glossy shadow-bubble">
+          <Button type="button" onClick={handleSubmit} disabled={submitting} className="glossy shadow-bubble h-10 rounded-full px-5">
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" data-icon="inline-start" /> : <FilePlus2 className="h-4 w-4" data-icon="inline-start" />}
             {submitting ? "Đang tạo..." : "Tạo lượt khám"}
           </Button>
@@ -417,7 +462,7 @@ function initials(fullName: string): string {
 
 function EditLink({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-teal-deep">
+    <button type="button" onClick={onClick} className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground shadow-xs transition-colors hover:bg-secondary hover:text-foreground">
       <Pencil className="h-3 w-3" strokeWidth={1.75} />
       Sửa
     </button>
@@ -442,7 +487,7 @@ function ReviewPatient({ patient: p, onEdit }: { patient: ReviewPatientData; onE
   ];
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border/70 bg-background">
+    <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04)]">
       <div className="relative flex flex-col items-center gap-3 bg-linear-to-b from-secondary/70 to-background px-5 pt-6 pb-5 text-center">
         <span className="absolute top-3 right-4">
           <EditLink onClick={onEdit} />
@@ -475,7 +520,7 @@ function ReviewPatient({ patient: p, onEdit }: { patient: ReviewPatientData; onE
       </dl>
 
       {p.allergies && (
-        <p className="mx-4 mb-4 flex items-start gap-2 rounded-xl bg-sev-4/8 px-3 py-2.5 text-sm text-sev-4">
+        <p className="mx-4 mb-4 flex items-start gap-2 rounded-xl border border-sev-4/20 bg-sev-4/8 px-3 py-2.5 text-sm text-sev-4">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
           <span>
             <span className="font-medium">Dị ứng:</span> {p.allergies}
@@ -509,9 +554,9 @@ function ReviewClinical({
   const hasNote = !isRichTextEmpty(c.clinicalNote);
 
   return (
-    <section className="flex flex-col gap-5 rounded-2xl border border-border/70 bg-background p-5">
+    <section className="flex flex-col gap-5 rounded-2xl border border-border/70 bg-card p-5 shadow-[0_1px_2px_rgba(23,19,16,0.04)]">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-condensed text-[11px] uppercase tracking-[0.2em] text-teal-deep">Lâm sàng</h3>
+        <h3 className="text-sm font-semibold text-foreground">Lâm sàng</h3>
         <div className="flex items-center gap-3">
           {prefilledFrom && <span className="text-xs text-muted-foreground">Một số chỉ số lấy từ lần khám {prefilledFrom}</span>}
           <EditLink onClick={onEdit} />
@@ -527,7 +572,7 @@ function ReviewClinical({
 
       <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-3">
         {tiles.map((t) => (
-          <div key={t.label} className="rounded-xl bg-secondary/50 px-4 py-3">
+          <div key={t.label} className="rounded-xl border border-border/60 bg-secondary/30 px-4 py-3">
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               {t.level && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: LEVEL[t.level].color }} />}
               {t.label}
@@ -627,7 +672,7 @@ function PatientStep({
   return (
     <div className="flex flex-col gap-5">
       {/* Mode switch */}
-      <div className="flex w-fit rounded-xl bg-secondary p-1">
+      <div className="flex w-fit rounded-full border border-border/70 bg-secondary/60 p-1">
         {(
           [
             { value: "search", label: "Bệnh nhân cũ", icon: Search },
@@ -639,8 +684,10 @@ function PatientStep({
             type="button"
             onClick={() => mode !== value && setMode(value)}
             className={cn(
-              "flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm transition-all",
-              mode === value ? "bg-card font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              "flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm transition-all",
+              mode === value
+                ? "bg-card font-medium text-foreground shadow-[0_1px_3px_rgba(23,19,16,0.12)] ring-1 ring-border/60"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
             <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -651,8 +698,9 @@ function PatientStep({
 
       {mode === "search" &&
         (selected ? (
-          <div className="flex items-center gap-4 rounded-2xl border border-teal-deep/30 bg-teal-deep/5 px-5 py-4">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-teal-deep to-gold-deep text-white">
+          <div className="relative flex items-center gap-4 overflow-hidden rounded-2xl border border-teal-deep/25 bg-teal-deep/5 px-5 py-4 pl-6">
+            <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-teal-deep" />
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-linear-to-br from-teal to-teal-deep text-white ring-4 ring-teal-deep/10">
               <UserRound className="h-5 w-5" strokeWidth={1.75} />
             </span>
             <div className="min-w-0 flex-1">
@@ -686,7 +734,7 @@ function PatientStep({
               {loading && <Loader2 className="absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
             </div>
             {query.trim().length >= 2 && !loading && results.length === 0 && (
-              <p className="rounded-xl bg-secondary/50 px-4 py-3 text-sm text-muted-foreground">
+              <p className="rounded-xl border border-dashed border-border bg-secondary/30 px-4 py-3 text-sm text-muted-foreground">
                 Không tìm thấy bệnh nhân.{" "}
                 <button type="button" onClick={() => setMode("new")} className="font-medium text-teal-deep hover:underline">
                   Tạo bệnh nhân mới
@@ -694,14 +742,17 @@ function PatientStep({
               </p>
             )}
             {results.length > 0 && (
-              <ul className="overflow-hidden rounded-2xl border border-border/70">
+              <ul className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04)]">
                 {results.map((p) => (
                   <li key={p.id} className="border-b border-border/60 last:border-b-0">
                     <button
                       type="button"
                       onClick={() => onSelect(p)}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-secondary/50"
+                      className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-secondary/40"
                     >
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-secondary font-condensed text-xs font-semibold text-foreground/70 transition-colors group-hover:bg-teal-deep/10 group-hover:text-teal-deep">
+                        {initials(p.fullName)}
+                      </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-foreground">{p.fullName}</span>
                         <span className="block text-xs text-muted-foreground">
@@ -712,7 +763,7 @@ function PatientStep({
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {p.lastEncounter ? `Khám ${new Date(p.lastEncounter.createdAt).toLocaleDateString("vi-VN")}` : "Chưa khám"}
                       </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" strokeWidth={1.75} />
                     </button>
                   </li>
                 ))}

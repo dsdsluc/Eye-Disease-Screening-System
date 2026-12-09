@@ -45,7 +45,7 @@ export function DoctorCaseView({ scan, linkedScreenings }: { scan: CaseScan; lin
         <DrHeatmapButton scanId={scan.id} grade={scan.grade} imageUrl={scan.cloudUrl} initialHeatmapUrl={scan.heatmapUrl} />
         <DrAiSummaryButton scanId={scan.id} />
       </div>
-      <div className="relative overflow-hidden rounded-[2rem] border border-border/60 bg-linear-to-br from-secondary/70 via-background to-background sm:rounded-[2.75rem]">
+      <div className="relative isolate overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04),0_24px_48px_-28px_rgba(23,19,16,0.18)]">
         <ScanResultPanel
           imageUrl={scan.cloudUrl}
           imageAlt="Ảnh đáy mắt của bệnh nhân"
@@ -90,7 +90,7 @@ export function DoctorCaseView({ scan, linkedScreenings }: { scan: CaseScan; lin
                 <Link
                   key={screening.id}
                   href={`/doctor/screening/${screening.id}`}
-                  className="group flex items-center justify-between gap-4 rounded-2xl border border-dashed border-border/70 bg-card/60 px-5 py-4 transition-colors hover:bg-secondary/40"
+                  className="group flex items-center justify-between gap-4 rounded-2xl border border-dashed border-border bg-card/60 px-5 py-4 transition-colors hover:border-teal-deep/40 hover:bg-card"
                 >
                   <div className="min-w-0">
                     <p className="truncate font-semibold" style={{ color: info.color }}>

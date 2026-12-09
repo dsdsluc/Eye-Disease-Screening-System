@@ -19,7 +19,7 @@ export function PatientScreeningItem({ screening }: { screening: ReviewedScreeni
   return (
     <Link
       href={`/doctor/screening/${screening.id}`}
-      className="group flex items-center gap-3 rounded-xl border border-dashed border-border/70 bg-card/60 px-4 py-3 transition-colors hover:bg-secondary/40"
+      className="group flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-secondary/40"
     >
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-foreground">

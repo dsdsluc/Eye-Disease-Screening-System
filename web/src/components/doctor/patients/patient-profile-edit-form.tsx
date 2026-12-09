@@ -72,7 +72,7 @@ export function PatientProfileEditForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="glossy shadow-bubble flex flex-col gap-7 rounded-[1.75rem] border border-border/60 bg-card px-8 py-8 sm:px-10 sm:py-10"
+      className="flex flex-col gap-7 rounded-[1.75rem] border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04),0_24px_48px_-28px_rgba(23,19,16,0.18)] px-8 py-8 sm:px-10 sm:py-10"
     >
       <h2 className="text-lg font-semibold text-foreground">Chỉnh sửa hồ sơ bệnh nhân</h2>
 

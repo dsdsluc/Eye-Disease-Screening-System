@@ -1,4 +1,5 @@
 import { NewCaseWizard } from "@/components/doctor/encounter/new-case-wizard";
+import { DoctorPageHeader } from "@/components/doctor/layout/doctor-page-header";
 
 /** "Ca mới" -- doctor-initiated intake for a patient who isn't self-serving
  * through /upload. Real end to end: submitting POSTs to /api/doctor/new-case
@@ -8,7 +9,10 @@ import { NewCaseWizard } from "@/components/doctor/encounter/new-case-wizard";
 export default function DoctorNewCasePage() {
   return (
     <>
-
+      <DoctorPageHeader
+        title="Ca mới"
+        description="Mở một lượt khám tại cơ sở trong 3 bước — bệnh nhân, lâm sàng, xác nhận."
+      />
       <NewCaseWizard />
     </>
   );

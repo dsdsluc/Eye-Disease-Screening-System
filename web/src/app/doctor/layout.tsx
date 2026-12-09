@@ -24,7 +24,7 @@ export default async function DoctorLayout({ children }: { children: React.React
   ]);
 
   return (
-    <div className="flex flex-1 flex-col bg-background text-foreground">
+    <div className="flex flex-1 flex-col bg-[#faf8f4] text-foreground">
       <DoctorWorkspaceHeader />
       <div className="flex flex-1 items-start">
         {/* useSearchParams inside -> Suspense boundary */}

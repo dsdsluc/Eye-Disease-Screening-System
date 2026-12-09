@@ -40,7 +40,7 @@ export function AmdResultPanel({
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }}>
-        <span className="font-condensed text-xs uppercase tracking-[0.25em] text-teal-deep">
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-md bg-teal-deep/10 px-2 py-0.5 font-condensed text-[10px] font-semibold uppercase tracking-wider text-teal-deep">
           Fundas · Sàng lọc thoái hóa điểm vàng
         </span>
         <h1 className="mt-2 text-3xl font-semibold sm:text-4xl" style={{ color: advice.color }}>

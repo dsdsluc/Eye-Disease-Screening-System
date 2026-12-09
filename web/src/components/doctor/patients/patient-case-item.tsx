@@ -24,7 +24,7 @@ export function PatientCaseItem({ scan }: { scan: ReviewedCase }) {
   return (
     <Link
       href={`/doctor/case/${scan.id}`}
-      className="group flex items-center gap-3 rounded-xl border border-border/60 bg-card px-4 py-3 transition-colors hover:bg-secondary/40"
+      className="group flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-secondary/40"
     >
       <span
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold text-white"

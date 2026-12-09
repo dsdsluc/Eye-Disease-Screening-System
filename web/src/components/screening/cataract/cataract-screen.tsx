@@ -303,7 +303,7 @@ export function CataractScreen({ embedded = false }: { embedded?: boolean }) {
           animate={{ opacity: 1, y: 0, x: shiftX }}
           exit={{ opacity: 0, y: -12 }}
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="relative w-full overflow-hidden rounded-[2rem] border border-border/60 bg-linear-to-br from-secondary/70 via-background to-background sm:rounded-[2.75rem]"
+          className="relative isolate w-full overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04),0_24px_48px_-28px_rgba(23,19,16,0.18)]"
         >
           <div className={cn("grid grid-cols-1", results.length > 1 && "divide-y divide-border/60 lg:grid-cols-2 lg:divide-x lg:divide-y-0")}>
             {results.map((r) => (
@@ -355,15 +355,15 @@ export function CataractScreen({ embedded = false }: { embedded?: boolean }) {
           animate={{ opacity: 1, y: 0, x: shiftX }}
           exit={{ opacity: 0, y: -12 }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="relative w-full max-w-6xl overflow-hidden rounded-[2rem] border border-border/60 bg-linear-to-br from-secondary/70 via-background to-background sm:rounded-[2.75rem]"
+          className="relative isolate w-full max-w-6xl overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04),0_24px_48px_-28px_rgba(23,19,16,0.18)]"
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-1/2 h-140 w-140 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20 blur-3xl"
+            className="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-120 w-120 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-25 blur-3xl lg:left-[74%]"
             style={{ background: "radial-gradient(circle, var(--color-sev-1) 0%, transparent 70%)" }}
           />
 
-          <div className="relative grid gap-14 px-6 py-14 sm:px-10 sm:py-16 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-10">
+          <div className="relative grid gap-12 px-6 py-10 sm:px-10 sm:py-14 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-12">
             <motion.div
               initial="hidden"
               animate="show"
@@ -373,30 +373,30 @@ export function CataractScreen({ embedded = false }: { embedded?: boolean }) {
               <motion.p
                 variants={fadeUp}
                 transition={{ duration: 0.5 }}
-                className="mb-4 font-condensed text-xs uppercase tracking-[0.3em] text-teal-deep"
+                className="mb-5 inline-flex items-center gap-2 rounded-full border border-teal-deep/20 bg-teal-deep/5 px-3 py-1 font-condensed text-[11px] uppercase tracking-[0.2em] text-teal-deep before:h-1.5 before:w-1.5 before:rounded-full before:bg-teal-deep before:content-['']"
               >
                 Trước khi chụp
               </motion.p>
               <motion.h2
                 variants={fadeUp}
                 transition={{ duration: 0.6 }}
-                className="text-2xl leading-snug font-semibold tracking-tight text-foreground sm:text-3xl"
+                className="text-2xl leading-tight font-semibold tracking-tight text-balance text-foreground sm:text-[2rem]"
               >
                 Chụp cận mắt bằng camera thường
               </motion.h2>
               <motion.p
                 variants={fadeUp}
                 transition={{ duration: 0.6 }}
-                className="mt-4 max-w-sm text-base leading-relaxed text-muted-foreground"
+                className="mt-3 max-w-md text-base leading-relaxed text-muted-foreground"
               >
                 Khác các sàng lọc còn lại, ở đây <strong className="text-foreground">không cần ảnh đáy mắt</strong> — điện
                 thoại là đủ. Kiểm tra nhanh 3 điểm sau:
               </motion.p>
 
-              <motion.div variants={fadeUp} transition={{ duration: 0.6 }} className="mt-9 flex flex-col gap-5">
+              <motion.div variants={fadeUp} transition={{ duration: 0.6 }} className="mt-8 flex flex-col gap-2.5">
                 {TIPS.map((tip) => (
-                  <div key={tip.title} className="flex items-start gap-3.5">
-                    <span className="glossy shadow-bubble flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-card">
+                  <div key={tip.title} className="flex items-start gap-3.5 rounded-2xl border border-border/60 bg-secondary/30 p-3.5 transition-colors hover:bg-secondary/60">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-card shadow-xs">
                       <tip.icon className="h-4.5 w-4.5 text-teal-deep" strokeWidth={1.75} />
                     </span>
                     <div>
@@ -442,11 +442,11 @@ export function CataractScreen({ embedded = false }: { embedded?: boolean }) {
               ) : (
                 <CameraCapture onCapture={handleFile} disabled={phase !== "idle"} />
               )}
-              <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 {PILLS.map((text) => (
                   <span
                     key={text}
-                    className="glossy rounded-full border border-border bg-secondary px-3.5 py-1.5 font-condensed text-[10px] uppercase tracking-wider text-muted-foreground"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card px-3 py-1 text-xs text-muted-foreground shadow-xs before:h-1.5 before:w-1.5 before:rounded-full before:bg-sev-0 before:content-['']"
                   >
                     {text}
                   </span>

@@ -15,15 +15,21 @@ import {
   ChevronDown,
   Circle,
   ClipboardCheck,
+  ClipboardList,
+  FileHeart,
   History,
   Crop,
   ImagePlus,
+  Images,
   Loader2,
   Maximize2,
   Pencil,
   Play,
+  ScanSearch,
   Stethoscope,
+  X,
   XCircle,
+  type LucideIcon,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -47,6 +53,7 @@ import {
   runEncounterAnalysisBatch,
   updateEncounter,
   uploadEncounterImage,
+  ImageUploadError,
   type AmdLabel,
 } from "@/lib/doctor/client";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -152,23 +159,108 @@ export type EncounterHistoryItem = {
 };
 
 const STATUS_STYLE: Record<EncounterData["status"], string> = {
-  in_progress: "bg-gold/15 text-gold-deep",
-  completed: "bg-sev-0/15 text-sev-0",
-  cancelled: "bg-secondary text-muted-foreground",
+  in_progress: "border-gold-deep/20 bg-gold/10 text-gold-deep",
+  completed: "border-sev-0/20 bg-sev-0/10 text-sev-0",
+  cancelled: "border-border bg-secondary text-muted-foreground",
+};
+const STATUS_DOT: Record<EncounterData["status"], string> = {
+  in_progress: "bg-gold-deep",
+  completed: "bg-sev-0",
+  cancelled: "bg-muted-foreground/60",
 };
 
-const cardClass = "rounded-3xl border border-border/70 bg-card";
+const cardClass =
+  "overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04)]";
 
 function fmt(iso: string) {
   return new Date(iso).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-function CardTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
+/** Card header: an optional workflow step number (matches WorkflowSteps),
+ * an icon, the title, and a trailing action. */
+function CardTitle({
+  children,
+  action,
+  icon: Icon,
+  step,
+  hint,
+}: {
+  children: React.ReactNode;
+  action?: React.ReactNode;
+  icon?: LucideIcon;
+  step?: number;
+  hint?: React.ReactNode;
+}) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5 sm:px-6">
-      <h2 className="font-condensed text-[11px] uppercase tracking-[0.2em] text-teal-deep">{children}</h2>
+    <div className="flex items-center justify-between gap-3 border-b border-border/60 px-5 py-3.5 sm:px-6">
+      <div className="flex min-w-0 items-center gap-3">
+        {Icon && (
+          <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-secondary text-foreground/70">
+            <Icon className="h-4 w-4" strokeWidth={1.75} />
+            {step !== undefined && (
+              <span className="absolute -top-1.5 -right-1.5 grid h-4 w-4 place-items-center rounded-full bg-teal-deep font-mono text-[9px] font-semibold text-paper ring-2 ring-card">
+                {step}
+              </span>
+            )}
+          </span>
+        )}
+        <div className="min-w-0">
+          <h2 className="truncate text-sm font-semibold text-foreground">{children}</h2>
+          {hint && <p className="truncate text-xs text-muted-foreground">{hint}</p>}
+        </div>
+      </div>
       {action}
     </div>
+  );
+}
+
+/** Where this visit is in the clinic workflow -- derived from the data the
+ * page already has, no extra state: ordered -> photographed -> analysed ->
+ * every result diagnosed -> concluded. */
+function WorkflowSteps({ data }: { data: EncounterData }) {
+  const reviewedAll = data.results.length > 0 && data.results.every((r) => r.reviewed);
+  const steps = [
+    { label: "Chỉ định", done: data.services.length > 0 },
+    { label: "Ảnh chụp", done: data.images.length > 0 },
+    { label: "Phân tích", done: data.results.length > 0 },
+    { label: "Chẩn đoán", done: reviewedAll },
+    { label: "Kết luận", done: data.status === "completed" },
+  ];
+  const current = steps.findIndex((s) => !s.done);
+
+  return (
+    <ol className="flex items-center overflow-x-auto px-4 py-3 sm:px-5" aria-label="Tiến trình lượt khám">
+      {steps.map((s, i) => {
+        const isCurrent = i === current && data.status === "in_progress";
+        return (
+          <li key={s.label} className="flex shrink-0 items-center">
+            {i > 0 && <span className={cn("mx-2 h-px w-6 sm:w-10", steps[i - 1].done ? "bg-teal-deep" : "bg-border")} />}
+            <span
+              className={cn(
+                "flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-xs transition-colors",
+                isCurrent && "bg-teal-deep/8"
+              )}
+            >
+              <span
+                className={cn(
+                  "grid h-5 w-5 place-items-center rounded-full font-mono text-[10px]",
+                  s.done
+                    ? "bg-teal-deep text-paper"
+                    : isCurrent
+                      ? "bg-teal-deep text-paper ring-4 ring-teal-deep/15"
+                      : "border border-border bg-card text-muted-foreground"
+                )}
+              >
+                {s.done ? <Check className="h-3 w-3" strokeWidth={3} /> : i + 1}
+              </span>
+              <span className={cn(isCurrent ? "font-semibold text-foreground" : s.done ? "text-foreground/80" : "text-muted-foreground")}>
+                {s.label}
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -250,26 +342,34 @@ function HeaderCard({ data, onChanged }: { data: EncounterData; onChanged: () =>
   }
 
   return (
-    <section className={cn(cardClass, "relative overflow-hidden")}>
-      <div aria-hidden="true" className="h-1 bg-linear-to-r from-teal-deep via-gold to-maroon-deep opacity-80" />
-      {/* Row 1: back · name · status | BN code · meta ...... history · CK code · action */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+    <section className={cn(cardClass, "relative")}>
+      {/* Row 1: back · avatar · name + status / BN code · meta ...... history · CK code · action */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
         <Link
           href="/doctor/new-case"
           aria-label="Về Ca mới"
           title="Về Ca mới"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border text-muted-foreground transition-colors hover:border-teal-deep/40 hover:text-teal-deep"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:bg-secondary hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
         </Link>
-        <div className="flex min-w-0 items-center gap-2.5">
-          <h1 className="truncate text-lg font-semibold tracking-tight text-foreground">{p.fullName}</h1>
-          <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium", STATUS_STYLE[data.status])}>
-            {ENCOUNTER_STATUS_LABEL[data.status]}
-          </span>
-        </div>
-        <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
-        <p className="min-w-0 truncate text-sm text-muted-foreground">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-linear-to-br from-teal to-teal-deep font-condensed text-base font-semibold text-white ring-4 ring-teal-deep/10">
+          {p.fullName.trim().split(/\s+/).pop()?.[0]?.toUpperCase() ?? "?"}
+        </span>
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <h1 className="truncate text-lg font-semibold tracking-tight text-foreground sm:text-xl">{p.fullName}</h1>
+            <span
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                STATUS_STYLE[data.status]
+              )}
+            >
+              <span className={cn("h-1.5 w-1.5 rounded-full", STATUS_DOT[data.status], data.status === "in_progress" && "animate-pulse")} />
+              {ENCOUNTER_STATUS_LABEL[data.status]}
+            </span>
+          </div>
+        <p className="mt-0.5 min-w-0 truncate text-sm text-muted-foreground">
           {p.profileId ? (
             <Link href={`/doctor/patients/${p.profileId}`} className="font-mono text-teal-deep hover:underline">
               {p.patientCode}
@@ -284,23 +384,28 @@ function HeaderCard({ data, onChanged }: { data: EncounterData; onChanged: () =>
             </>
           )}
         </p>
+        </div>
 
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-secondary/50 px-3 text-xs text-muted-foreground">
+            Mã CK
+            <span className="font-mono text-sm font-semibold text-foreground">{data.code}</span>
+          </span>
           <button
             type="button"
             onClick={() => setShowHistory(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-teal-deep/40 hover:text-teal-deep"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-secondary"
           >
             <History className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Lịch sử khám ({data.history.length})
+            Lịch sử khám
+            <span className="rounded-full bg-secondary px-1.5 font-mono text-[10px] text-muted-foreground">{data.history.length}</span>
           </button>
-          <span className="rounded-full bg-secondary px-3 py-1 font-mono text-sm font-semibold text-foreground">{data.code}</span>
           {data.status === "in_progress" && (
             <button
               type="button"
               disabled={busy}
               onClick={() => act("cancel")}
-              className="rounded-full px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="inline-flex h-8 items-center rounded-full px-3 text-xs text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
             >
               Hủy lượt khám
             </button>
@@ -308,10 +413,17 @@ function HeaderCard({ data, onChanged }: { data: EncounterData; onChanged: () =>
         </div>
       </div>
 
-      {/* Row 2 (thin): allergies / history ...... opened at · by */}
+      {/* Workflow progress */}
+      {data.status !== "cancelled" && (
+        <div className="border-t border-border/60">
+          <WorkflowSteps data={data} />
+        </div>
+      )}
+
+      {/* Row 3 (thin): allergies / history ...... opened at · by */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border/60 bg-secondary/30 px-4 py-2 text-xs sm:px-5">
         {p.allergies && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-sev-4/10 px-2.5 py-0.5 font-medium text-sev-4">
+          <span className="inline-flex items-center gap-1 rounded-full border border-sev-4/20 bg-sev-4/10 px-2.5 py-0.5 font-medium text-sev-4">
             <AlertTriangle className="h-3 w-3" strokeWidth={2} />
             Dị ứng: {p.allergies}
           </span>
@@ -341,23 +453,25 @@ function ClinicalCard({ data }: { data: EncounterData }) {
   ];
   return (
     <section className={cardClass}>
-      <CardTitle>Lâm sàng</CardTitle>
+      <CardTitle icon={FileHeart}>Lâm sàng</CardTitle>
       <div className="flex flex-col gap-4 px-5 py-5 sm:px-6">
         <div>
-          <p className="text-xs text-muted-foreground">Lý do khám</p>
-          <p className="mt-0.5 text-sm text-foreground">{c.chiefComplaint ?? <span className="text-muted-foreground/60">—</span>}</p>
+          <p className="text-xs font-medium text-muted-foreground">Lý do khám</p>
+          <p className="mt-1 text-sm text-foreground">{c.chiefComplaint ?? <span className="text-muted-foreground/60">—</span>}</p>
         </div>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm @3xl:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-2 text-sm @3xl:grid-cols-3">
           {items.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="mt-0.5 font-medium text-foreground">{value ?? <span className="font-normal text-muted-foreground/60">—</span>}</dd>
+            <div key={label} className="rounded-xl border border-border/60 bg-secondary/30 px-3.5 py-2.5">
+              <dt className="text-[11px] text-muted-foreground">{label}</dt>
+              <dd className="mt-0.5 font-mono text-[13px] font-semibold text-foreground">
+                {value ?? <span className="font-normal text-muted-foreground/60">—</span>}
+              </dd>
             </div>
           ))}
         </dl>
         {c.clinicalNote && (
           <div
-            className="rounded-2xl bg-secondary/50 px-4 py-3 text-sm text-foreground [&_p]:my-0.5"
+            className="rounded-xl border-l-2 border-teal-deep/40 bg-secondary/40 px-4 py-3 text-sm text-foreground [&_p]:my-0.5"
             dangerouslySetInnerHTML={{ __html: c.clinicalNote }}
           />
         )}
@@ -400,21 +514,24 @@ function ServicesCard({ data, editable, onSaved }: { data: EncounterData; editab
                 setDraft(data.services);
                 setEditing(true);
               }}
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-teal-deep"
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
             >
               <Pencil className="h-3 w-3" strokeWidth={1.75} />
               Sửa
             </button>
           ) : null
         }
+        icon={ClipboardList}
+        step={1}
       >
         Chỉ định
       </CardTitle>
-      <div className="flex flex-col gap-3 px-5 py-5 sm:px-6">
+      <div className="flex flex-col gap-2 px-5 py-5 sm:px-6">
         {(editing ? ENCOUNTER_SERVICES : data.services).map((s) => {
           const info = SERVICE_INFO[s];
           const on = editing ? draft.includes(s) : true;
           const done = data.results.filter((r) => r.service === s);
+          const state = done.length === 0 ? "none" : done.every((r) => r.reviewed) ? "done" : "pending";
           return (
             <button
               key={s}
@@ -422,20 +539,37 @@ function ServicesCard({ data, editable, onSaved }: { data: EncounterData; editab
               disabled={!editing}
               onClick={() => setDraft((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]))}
               className={cn(
-                "flex items-center gap-3 rounded-xl px-1 text-left text-sm disabled:cursor-default",
-                editing && !on && "opacity-50"
+                "flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors disabled:cursor-default",
+                editing
+                  ? on
+                    ? "border-border bg-card shadow-xs"
+                    : "border-dashed border-border bg-transparent opacity-60 hover:opacity-100"
+                  : "border-border/60 bg-secondary/30"
               )}
             >
               <span
-                className={cn("grid h-4 w-4 shrink-0 place-items-center rounded", on ? "text-white" : "border border-border")}
+                className={cn("grid h-4 w-4 shrink-0 place-items-center rounded", on ? "text-white" : "border border-border bg-card")}
                 style={on ? { backgroundColor: info.color } : undefined}
               >
                 {on && <Check className="h-3 w-3" strokeWidth={3} />}
               </span>
-              <span className="min-w-0 flex-1 truncate text-foreground">{info.label}</span>
+              <span className="min-w-0 flex-1 truncate font-medium text-foreground">{info.label}</span>
               {!editing && (
-                <span className="text-xs text-muted-foreground">
-                  {done.length === 0 ? "Chưa phân tích" : done.every((r) => r.reviewed) ? "Đã chẩn đoán" : "Chờ chẩn đoán"}
+                <span
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium",
+                    state === "done" && "bg-sev-0/10 text-sev-0",
+                    state === "pending" && "bg-gold/10 text-gold-deep",
+                    state === "none" && "bg-secondary text-muted-foreground"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      state === "done" ? "bg-sev-0" : state === "pending" ? "bg-gold-deep" : "bg-muted-foreground/50"
+                    )}
+                  />
+                  {state === "none" ? "Chưa phân tích" : state === "done" ? "Đã chẩn đoán" : "Chờ chẩn đoán"}
                 </span>
               )}
             </button>
@@ -488,12 +622,21 @@ function ImagesCard({
       <CardTitle
         action={
           editable && hasImage ? (
-            <Button type="button" size="sm" onClick={onRun} disabled={pendingCount === 0} className="glossy shadow-bubble rounded-full">
-              <Play className="h-3.5 w-3.5" data-icon="inline-start" />
+            <Button
+              type="button"
+              onClick={onRun}
+              disabled={pendingCount === 0}
+              className={cn("h-9 gap-1.5 rounded-full px-4", pendingCount > 0 && "glossy shadow-bubble")}
+              variant={pendingCount > 0 ? "default" : "outline"}
+            >
+              {pendingCount > 0 ? <Play className="h-3.5 w-3.5" data-icon="inline-start" /> : <CheckCircle2 className="h-3.5 w-3.5" data-icon="inline-start" />}
               {pendingCount > 0 ? `Chạy phân tích (${pendingCount})` : "Đã phân tích hết"}
             </Button>
           ) : null
         }
+        icon={Images}
+        step={2}
+        hint={slots.length > 0 ? `${data.images.length}/${slots.length} ảnh đã tải lên` : undefined}
       >
         Ảnh chụp
       </CardTitle>
@@ -529,7 +672,7 @@ function ImageSlotTile({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ title: string; message: string; hint: string | null; fileName: string } | null>(null);
   const quality = image?.qualityLabel && image.qualityLabel in QUALITY ? QUALITY[image.qualityLabel as keyof typeof QUALITY] : null;
 
   async function onFile(file: File | undefined) {
@@ -540,7 +683,12 @@ function ImageSlotTile({
       await uploadEncounterImage(encounterId, slot, file);
       onUploaded();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Không tải được ảnh.");
+      setError({
+        title: e instanceof ImageUploadError && e.title ? e.title : "Không tải được ảnh",
+        message: e instanceof Error ? e.message : "Vui lòng thử lại.",
+        hint: e instanceof ImageUploadError ? e.hint : null,
+        fileName: file.name,
+      });
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -549,23 +697,44 @@ function ImageSlotTile({
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm font-medium text-foreground">{IMAGE_SLOTS[slot].label}</p>
+      <p className="flex items-center justify-between gap-2 text-sm font-medium text-foreground">
+        {IMAGE_SLOTS[slot].label}
+        {error ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-sev-4/10 px-2 py-0.5 text-[11px] font-medium text-sev-4">
+            <XCircle className="h-3 w-3" strokeWidth={2.5} />
+            Ảnh bị từ chối
+          </span>
+        ) : image ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-sev-0/10 px-2 py-0.5 text-[11px] font-medium text-sev-0">
+            <Check className="h-3 w-3" strokeWidth={2.5} />
+            Đã có ảnh
+          </span>
+        ) : null}
+      </p>
       <button
         type="button"
         disabled={!editable || uploading}
         onClick={() => inputRef.current?.click()}
         className={cn(
-          "group relative grid aspect-[4/3] place-items-center overflow-hidden rounded-2xl border transition-colors disabled:cursor-default",
-          image ? "border-border/70 bg-ink-raised" : "border-dashed border-border bg-secondary/30 hover:border-teal-deep/40 hover:bg-secondary/60"
+          "group relative grid aspect-[4/3] place-items-center overflow-hidden rounded-xl border transition-all disabled:cursor-default",
+          error
+            ? "border-sev-4/50 ring-4 ring-sev-4/10"
+            : image
+              ? "border-border/70 shadow-xs"
+              : "border-dashed border-border hover:border-teal-deep/40 hover:bg-teal-deep/3",
+          image ? "bg-ink-raised" : "bg-secondary/30"
         )}
       >
         {image?.cloudUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- Cloudinary URL, shown as-is
           <img src={image.cloudUrl} alt={IMAGE_SLOTS[slot].label} className="h-full w-full object-contain" />
         ) : (
-          <span className="flex flex-col items-center gap-2 text-xs text-muted-foreground">
-            <ImagePlus className="h-6 w-6" strokeWidth={1.5} />
-            {editable ? "Bấm để tải ảnh lên" : "Không có ảnh"}
+          <span className="flex flex-col items-center gap-2.5 text-xs text-muted-foreground">
+            <span className="grid h-11 w-11 place-items-center rounded-xl border border-border/80 bg-card shadow-xs transition-transform group-hover:-translate-y-0.5 group-hover:text-teal-deep">
+              <ImagePlus className="h-5 w-5" strokeWidth={1.5} />
+            </span>
+            <span className="font-medium">{editable ? "Bấm để tải ảnh lên" : "Không có ảnh"}</span>
+            {editable && <span className="text-[11px] text-muted-foreground/70">JPG hoặc PNG</span>}
           </span>
         )}
         {image && editable && !uploading && (
@@ -587,7 +756,57 @@ function ImageSlotTile({
           Chất lượng ảnh: <span className="text-foreground">{quality.label}</span>
         </span>
       )}
-      {error && <FormMessage kind="error">{error}</FormMessage>}
+      <AnimatePresence initial={false}>
+        {error && (
+          <motion.div
+            role="alert"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.2 }}
+            className="relative overflow-hidden rounded-xl border border-sev-4/20 bg-sev-4/[0.05] py-3 pr-3 pl-4"
+          >
+            <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-sev-4" />
+            <div className="flex items-start gap-3">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-sev-4/10 text-sev-4">
+                <AlertTriangle className="h-4 w-4" strokeWidth={2} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-foreground">{error.title}</p>
+                <p className="mt-0.5 text-[13px] leading-relaxed text-foreground/80">{error.message}</p>
+                {error.hint && (
+                  <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
+                    <ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-teal-deep" strokeWidth={2} />
+                    {error.hint}
+                  </p>
+                )}
+                <p className="mt-2 truncate font-mono text-[11px] text-muted-foreground/70" title={error.fileName}>
+                  {error.fileName}
+                  {image && " · ảnh cũ vẫn được giữ"}
+                </p>
+                {editable && (
+                  <button
+                    type="button"
+                    onClick={() => inputRef.current?.click()}
+                    className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-secondary"
+                  >
+                    <ImagePlus className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    Chọn ảnh khác
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                aria-label="Đóng thông báo"
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-sev-4/10 hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={2} />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -752,38 +971,57 @@ function ResultsCard({ data }: { data: EncounterData }) {
   if (services.length === 0) {
     return (
       <section className={cardClass}>
-        <CardTitle>Kết quả &amp; chẩn đoán</CardTitle>
-        <p className="px-5 py-8 text-center text-sm text-muted-foreground sm:px-6">Chưa có kết quả — tải ảnh lên và chạy phân tích.</p>
+        <CardTitle icon={ScanSearch} step={3}>
+          Kết quả &amp; chẩn đoán
+        </CardTitle>
+        <div className="flex flex-col items-center gap-3 px-5 py-12 text-center sm:px-6">
+          <span className="grid h-11 w-11 place-items-center rounded-full bg-secondary">
+            <ScanSearch className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} />
+          </span>
+          <p className="text-sm text-muted-foreground">Chưa có kết quả — tải ảnh lên và chạy phân tích.</p>
+        </div>
       </section>
     );
   }
 
   const results = data.results.filter((r) => r.service === current);
+  const reviewedCount = data.results.filter((r) => r.reviewed).length;
 
   return (
     <section className={cardClass}>
-      <CardTitle>Kết quả &amp; chẩn đoán</CardTitle>
-      {/* Service tabs -- wrap instead of scrolling */}
-      <div className="flex flex-wrap gap-x-1 border-b border-border/70 px-3 sm:px-4">
-        {services.map((s) => {
-          const rs = data.results.filter((r) => r.service === s);
-          const done = rs.every((r) => r.reviewed);
-          return (
-            <button
-              key={s}
-              type="button"
-              onClick={() => setActive(s)}
-              className={cn(
-                "relative flex items-center gap-2 px-3.5 py-3.5 text-sm transition-colors",
-                s === current ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <span className={cn("h-2 w-2 rounded-full", done ? "bg-sev-0" : "bg-gold-deep")} title={done ? "Đã chẩn đoán" : "Chờ chẩn đoán"} />
-              {SERVICE_INFO[s].short}
-              {s === current && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full" style={{ backgroundColor: SERVICE_INFO[s].color }} />}
-            </button>
-          );
-        })}
+      <CardTitle icon={ScanSearch} step={3} hint={`${reviewedCount}/${data.results.length} kết quả đã chẩn đoán`}>
+        Kết quả &amp; chẩn đoán
+      </CardTitle>
+      {/* Service tabs (segmented) -- wrap instead of scrolling */}
+      <div className="border-b border-border/60 px-5 py-3 sm:px-6">
+        <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-border/70 bg-secondary/60 p-1 @3xl:rounded-full">
+          {services.map((s) => {
+            const rs = data.results.filter((r) => r.service === s);
+            const done = rs.every((r) => r.reviewed);
+            const isActive = s === current;
+            return (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setActive(s)}
+                className={cn(
+                  "flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm transition-all",
+                  isActive
+                    ? "bg-card font-medium text-foreground shadow-[0_1px_3px_rgba(23,19,16,0.12)] ring-1 ring-border/60"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: done ? "var(--color-sev-0)" : "var(--color-gold-deep)" }}
+                  title={done ? "Đã chẩn đoán" : "Chờ chẩn đoán"}
+                />
+                {SERVICE_INFO[s].short}
+                <span className="font-mono text-[10px] text-muted-foreground">{rs.length}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="flex flex-col gap-6 px-5 py-6 sm:px-6">
@@ -802,13 +1040,17 @@ function ResultItem({ encounterId, result: r, image }: { encounterId: string; re
   const [zoom, setZoom] = useState(false);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border/70">
-      <div className="flex flex-col gap-4 bg-secondary/40 px-5 py-4 @3xl:flex-row @3xl:items-center">
+    <div
+      className="relative overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04)]"
+      style={{ "--svc": SERVICE_INFO[r.service].color } as React.CSSProperties}
+    >
+      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-(--svc)" />
+      <div className="flex flex-col gap-4 bg-secondary/30 px-5 py-4 @3xl:flex-row @3xl:items-center">
         <button
           type="button"
           disabled={!image?.cloudUrl}
           onClick={() => setZoom(true)}
-          className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-ink-raised disabled:cursor-default"
+          className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-ink-raised ring-1 ring-border/70 disabled:cursor-default"
           aria-label="Phóng to ảnh"
         >
           {image?.cloudUrl && (
@@ -840,13 +1082,13 @@ function ResultItem({ encounterId, result: r, image }: { encounterId: string; re
           )}
           <Link
             href={`${DETAIL_PATH[r.service]}/${r.id}?from=${encounterId}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-teal-deep/40 hover:text-teal-deep"
+            className="group/link inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-secondary"
           >
             Xem chi tiết
-            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover/link:translate-x-0.5" strokeWidth={1.75} />
           </Link>
           {r.reviewed && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-sev-0/15 px-2.5 py-1 text-xs font-medium text-sev-0">
+            <span className="inline-flex h-8 items-center gap-1 rounded-full border border-sev-0/20 bg-sev-0/10 px-3 text-xs font-medium text-sev-0">
               <Check className="h-3 w-3" strokeWidth={2.5} />
               Đã chẩn đoán
             </span>
@@ -936,13 +1178,15 @@ function CollapsibleDiagnosis({ result: r }: { result: ResultData }) {
         onClick={() => setOpen((o) => !o)}
         className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-secondary/30 sm:px-6"
       >
-        <Stethoscope className="h-4 w-4 shrink-0 text-teal-deep" strokeWidth={1.75} />
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-teal-deep/10">
+          <Stethoscope className="h-3.5 w-3.5 text-teal-deep" strokeWidth={1.75} />
+        </span>
         <span className="text-sm font-medium text-foreground">Chẩn đoán của bác sĩ</span>
         <span className="ml-auto flex min-w-0 items-center gap-2">
           {review ? (
             <ReviewSummary result={r} />
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-gold/10 px-2 py-0.5 text-xs font-medium text-gold-deep">
               <span className="h-1.5 w-1.5 rounded-full bg-gold-deep" />
               Chưa chẩn đoán
             </span>
@@ -1048,12 +1292,12 @@ function HistoryDialog({ history, onClose }: { history: EncounterHistoryItem[]; 
           {history.length > 0 && (
             <ol className="relative flex max-h-112 flex-col gap-3 overflow-y-auto pr-1">
               {history.map((h) => (
-                <li key={h.id} className="rounded-2xl border border-border/70 px-4 py-3.5">
+                <li key={h.id} className="rounded-xl border border-border/70 bg-card px-4 py-3.5 shadow-xs transition-colors hover:border-border">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-foreground">{new Date(h.createdAt).toLocaleDateString("vi-VN")}</span>
                       <span className="font-mono text-xs text-muted-foreground">{h.code}</span>
-                      <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", STATUS_STYLE[h.status])}>
+                      <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium", STATUS_STYLE[h.status])}>
                         {ENCOUNTER_STATUS_LABEL[h.status]}
                       </span>
                     </div>
@@ -1115,58 +1359,64 @@ function ConclusionCard({ data }: { data: EncounterData }) {
           <Link
             href={`/doctor/encounters/${data.id}/conclude`}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-colors",
+              "group/cta inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-medium transition-colors",
               done || hasAny
-                ? "border border-border bg-card text-foreground hover:border-teal-deep/40 hover:text-teal-deep"
-                : "glossy shadow-bubble bg-teal-deep text-paper hover:bg-teal-deep/90"
+                ? "border border-border bg-card text-foreground shadow-xs hover:bg-secondary"
+                : "glossy shadow-bubble bg-primary text-primary-foreground"
             )}
           >
             {done ? <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} /> : <ClipboardCheck className="h-3.5 w-3.5" strokeWidth={1.75} />}
             {done ? "Sửa kết luận" : hasAny ? "Tiếp tục kết luận" : "Kết luận lượt khám"}
-            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover/cta:translate-x-0.5" strokeWidth={1.75} />
           </Link>
         }
+        icon={ClipboardCheck}
+        step={5}
       >
         Kết luận lượt khám
       </CardTitle>
 
       {!hasAny ? (
-        <p className="px-5 py-6 text-sm text-muted-foreground sm:px-6">
+        <p className="px-5 py-8 text-center text-sm text-muted-foreground sm:px-6">
           Chưa có kết luận. Có thể kết luận ngay — không bắt buộc chẩn đoán từng dịch vụ trước.
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-6 px-5 py-5 sm:px-6 @4xl:grid-cols-2">
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             {data.diagnosis && (
-              <div>
-                <p className="text-xs text-muted-foreground">Chẩn đoán</p>
-                <p className="mt-1 text-sm whitespace-pre-line text-foreground">{data.diagnosis}</p>
+              <div className="rounded-xl border-l-2 border-teal-deep bg-teal-deep/4 px-4 py-3">
+                <p className="text-[11px] font-medium tracking-wide text-teal-deep uppercase">Chẩn đoán</p>
+                <p className="mt-1 text-sm font-medium whitespace-pre-line text-foreground">{data.diagnosis}</p>
               </div>
             )}
             {data.conclusion && (
-              <div>
-                <p className="text-xs text-muted-foreground">Kết luận chung</p>
+              <div className="rounded-xl border border-border/60 bg-secondary/30 px-4 py-3">
+                <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Kết luận chung</p>
                 <p className="mt-1 text-sm whitespace-pre-line text-foreground">{data.conclusion}</p>
               </div>
             )}
             {data.advice && (
-              <div>
-                <p className="text-xs text-muted-foreground">Lời dặn</p>
+              <div className="rounded-xl border border-border/60 bg-secondary/30 px-4 py-3">
+                <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Lời dặn</p>
                 <p className="mt-1 text-sm whitespace-pre-line text-foreground">{data.advice}</p>
               </div>
             )}
           </div>
 
           <div className="flex flex-col gap-4">
-            <div>
-              <p className="text-xs text-muted-foreground">Đơn thuốc</p>
+            <div className="overflow-hidden rounded-xl border border-border/60">
+              <p className="border-b border-border/60 bg-secondary/40 px-4 py-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                Đơn thuốc
+              </p>
               {data.prescriptions.length === 0 ? (
-                <p className="mt-1 text-sm text-muted-foreground/70">Không kê thuốc.</p>
+                <p className="px-4 py-3 text-sm text-muted-foreground/70">Không kê thuốc.</p>
               ) : (
-                <ol className="mt-1.5 flex flex-col gap-2">
+                <ol className="divide-y divide-border/60">
                   {data.prescriptions.map((it, i) => (
-                    <li key={i} className="flex gap-2 text-sm">
-                      <span className="font-mono text-xs text-muted-foreground">{i + 1}.</span>
+                    <li key={i} className="flex gap-3 px-4 py-2.5 text-sm">
+                      <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-secondary font-mono text-[10px] text-muted-foreground">
+                        {i + 1}
+                      </span>
                       <span className="min-w-0">
                         <span className="font-medium text-foreground">
                           {it.name}
@@ -1183,9 +1433,9 @@ function ConclusionCard({ data }: { data: EncounterData }) {
                 </ol>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-border/60 px-4 py-3 text-sm">
               <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                <CalendarDays className="h-4 w-4" strokeWidth={1.75} />
+                <CalendarDays className="h-4 w-4 text-teal-deep" strokeWidth={1.75} />
                 Tái khám:{" "}
                 <span className="font-medium text-foreground">
                   {data.followUpDate ? new Date(data.followUpDate).toLocaleDateString("vi-VN") : data.followUp || "Không hẹn"}

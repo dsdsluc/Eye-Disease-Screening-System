@@ -16,7 +16,7 @@ export function DoctorAmdView({ result, caseId }: { result: AmdResult; caseId: s
         <Focus className="h-4 w-4 shrink-0" strokeWidth={1.75} />
         Sàng lọc thoái hóa điểm vàng (thử nghiệm) — không thay thế OCT hay khám chuyên khoa.
       </div>
-      <div className="relative overflow-hidden rounded-[2rem] border border-border/60 bg-linear-to-br from-secondary/70 via-background to-background sm:rounded-[2.75rem]">
+      <div className="relative isolate overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04),0_24px_48px_-28px_rgba(23,19,16,0.18)]">
         <AmdResultPanel imageUrl={result.cloudUrl} imageAlt="Ảnh đáy mắt đã sàng lọc" result={result} onReset={() => {}} showReset={false} />
       </div>
       <AmdConfirmationForm aiLabel={result.label} caseId={caseId} />

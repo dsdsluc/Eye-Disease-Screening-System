@@ -8,6 +8,7 @@ import { CalendarDays, CheckCircle2, ClipboardList, FilePlus2, Hourglass, ImageI
 import { cn } from "@/lib/utils";
 import { GENDER_LABEL, ageFrom } from "@/lib/patient/patient";
 import { ENCOUNTER_STATUS_LABEL, SERVICE_INFO, type EncounterService } from "@/lib/doctor/encounter";
+import { doctorSearchInputClass, doctorSegmentClass, doctorSegmentItemClass } from "@/components/doctor/layout/doctor-page-header";
 
 export type EncounterRow = {
   id: string;
@@ -81,7 +82,7 @@ export function EncounterList({ rows }: { rows: EncounterRow[] }) {
   const filtering = query.trim() !== "" || status !== "all";
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-border/70 bg-card">
+    <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04)]">
       {/* Toolbar */}
       <div className="flex flex-col gap-3 border-b border-border/70 p-4 sm:p-5 lg:flex-row lg:items-center">
         <div className="relative flex-1">
@@ -90,19 +91,16 @@ export function EncounterList({ rows }: { rows: EncounterRow[] }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Tìm theo mã CK, tên, mã bệnh nhân hoặc chẩn đoán…"
-            className="h-10 w-full rounded-xl border border-border bg-background pr-4 pl-10 text-sm outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className={doctorSearchInputClass}
           />
         </div>
-        <div className="flex shrink-0 rounded-xl bg-secondary p-1">
+        <div className={doctorSegmentClass}>
           {STATUS_TABS.map((t) => (
             <button
               key={t.value}
               type="button"
               onClick={() => setStatus(t.value)}
-              className={cn(
-                "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-all",
-                status === t.value ? "bg-card font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-              )}
+              className={doctorSegmentItemClass(status === t.value)}
             >
               {t.label}
               <span className="font-mono text-xs text-muted-foreground">{counts[t.value]}</span>
@@ -115,7 +113,7 @@ export function EncounterList({ rows }: { rows: EncounterRow[] }) {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1040px] text-sm">
           <thead>
-            <tr className="text-left text-xs text-muted-foreground">
+            <tr className="bg-secondary/40 text-left text-xs text-muted-foreground">
               <th className="py-3 pr-4 pl-6 font-medium">Thời gian</th>
               <th className="px-4 py-3 font-medium">Mã CK</th>
               <th className="px-4 py-3 font-medium">Bệnh nhân</th>

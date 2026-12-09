@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { ChevronDown, ClipboardList, FilePlus2, Home, LayoutDashboard, ListChecks, LogOut, UserRound, Users } from "lucide-react";
+import { ChevronDown, ChevronRight, ClipboardList, FilePlus2, Home, LayoutDashboard, ListChecks, LogOut, UserRound, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { FundasMark } from "@/components/common/layout/site-header";
 import { useAuth } from "@/lib/auth/auth-context";
 import { Menu, MenuContent, MenuItem, MenuLinkItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 
@@ -54,7 +55,8 @@ function titleFor(pathname: string): string | null {
   return PAGE_TITLES.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix))?.[1] ?? null;
 }
 
-const navItemClass = "relative flex items-center gap-1 rounded-full px-3 py-1.5 transition-colors outline-none";
+const navItemClass =
+  "relative isolate flex items-center gap-1.5 rounded-full px-3 py-1.5 whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 
 /** Full-width header of the doctor workspace -- same look as the patient
  * workspace's PatientHeader (brand accent line, logo mark + area badge,
@@ -77,33 +79,31 @@ export function DoctorWorkspaceHeader() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-30 border-b border-border/70 bg-card/85 backdrop-blur-xl transition-shadow duration-300",
-        scrolled && "shadow-[0_10px_30px_-18px_rgba(23,19,16,0.35)]"
+        "sticky top-0 z-30 border-b bg-card/80 backdrop-blur-xl backdrop-saturate-150 transition-[box-shadow,border-color] duration-300",
+        scrolled ? "border-border/80 shadow-[0_8px_24px_-16px_rgba(23,19,16,0.3)]" : "border-border/60"
       )}
     >
-      <div aria-hidden="true" className="h-[3px] bg-linear-to-r from-maroon-deep via-gold to-teal-deep" />
-      <div className="mx-auto grid max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 py-3">
+      <div className="mx-auto grid h-16 max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6">
         {/* Brand + area badge */}
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-3">
           <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Về trang chủ">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-linear-to-br from-gold to-teal-deep shadow-sm">
-              <span className="h-3 w-3 rounded-full bg-card ring-2 ring-card/40" />
-            </span>
-            <span className="font-display text-lg font-semibold tracking-tight text-foreground">Fundas</span>
+            <FundasMark className="h-8 w-8" />
+            <span className="hidden font-display text-[17px] font-semibold tracking-tight text-foreground sm:inline">Fundas</span>
           </Link>
-          <span className="hidden shrink-0 rounded-full border border-maroon-deep/25 bg-maroon-deep/10 px-2.5 py-0.5 font-condensed text-[10px] uppercase tracking-wider text-maroon-deep md:inline">
+          <span className="hidden h-5 w-px bg-border md:block" />
+          <span className="hidden shrink-0 rounded-md bg-maroon-deep/10 px-2 py-0.5 font-condensed text-[10px] font-semibold uppercase tracking-wider text-maroon-deep md:inline">
             Bác sĩ
           </span>
           {title && (
             <>
-              <span className="hidden text-muted-foreground/50 lg:inline">/</span>
-              <h1 className="hidden truncate text-sm text-muted-foreground lg:block">{title}</h1>
+              <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground/60 xl:block" />
+              <h1 className="hidden truncate text-sm font-medium text-foreground/80 xl:block">{title}</h1>
             </>
           )}
         </div>
 
         {/* Main nav */}
-        <nav className="flex items-center gap-1 font-display text-sm sm:gap-4">
+        <nav className="flex items-center gap-0.5 rounded-full border border-border/70 bg-secondary/60 p-1 font-display text-sm">
           {NAV_LINKS.map(({ href, label, icon: Icon, exact }) => {
             const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
             return (
@@ -113,15 +113,15 @@ export function DoctorWorkspaceHeader() {
                 aria-current={active ? "page" : undefined}
                 className={cn(navItemClass, active ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
               >
-                <Icon className="h-4 w-4 md:hidden" strokeWidth={1.75} />
-                <span className="hidden md:inline">{label}</span>
                 {active && (
                   <motion.span
-                    layoutId="doctor-nav-underline"
-                    className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-teal-deep"
+                    layoutId="doctor-nav-pill"
+                    className="absolute inset-0 -z-10 rounded-full bg-card shadow-[0_1px_3px_rgba(23,19,16,0.12)] ring-1 ring-border/60"
                     transition={{ type: "spring", stiffness: 380, damping: 32 }}
                   />
                 )}
+                <Icon className="h-4 w-4 lg:hidden" strokeWidth={1.75} />
+                <span className="hidden lg:inline">{label}</span>
               </Link>
             );
           })}
@@ -132,7 +132,7 @@ export function DoctorWorkspaceHeader() {
           <Menu>
             <MenuTrigger
               aria-label="Tài khoản"
-              className="group glossy shadow-bubble flex items-center gap-2 justify-self-end rounded-full border border-border/60 bg-card py-1 pr-2.5 pl-1 transition-colors outline-none hover:bg-secondary data-[popup-open]:bg-secondary"
+              className="group flex items-center gap-2 justify-self-end rounded-full border border-border/70 bg-card py-1 pr-2.5 pl-1 shadow-xs transition-colors outline-none hover:bg-secondary/60 focus-visible:ring-2 focus-visible:ring-ring/40 data-[popup-open]:bg-secondary/60"
             >
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-maroon to-gold-deep font-condensed text-[11px] font-semibold text-white">
                 {initials(user.fullName)}

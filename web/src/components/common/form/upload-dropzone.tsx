@@ -31,14 +31,14 @@ export function UploadDropzone({
   return (
     <ScopeFrame
       size={340}
-      ringColor={dragOver ? "var(--color-gold)" : "var(--color-border)"}
+      ringColor={dragOver ? "var(--color-gold)" : "color-mix(in oklab, var(--color-teal-deep) 45%, var(--color-border))"}
       interiorClassName={cn(
-        "bg-linear-to-br from-secondary to-background transition-colors duration-300",
-        dragOver && "from-secondary to-secondary"
+        "bg-[radial-gradient(circle_at_50%_35%,var(--card),var(--secondary))] transition-colors duration-300",
+        dragOver && "bg-[radial-gradient(circle_at_50%_35%,var(--card),color-mix(in_oklab,var(--color-gold)_18%,var(--secondary)))]"
       )}
     >
       <label
-        className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-3 px-8 text-center"
+        className="group flex h-full w-full cursor-pointer flex-col items-center justify-center gap-3 px-10 text-center has-focus-visible:bg-teal-deep/5"
         onDragOver={(e) => {
           e.preventDefault();
           setDragOver(true);
@@ -62,12 +62,32 @@ export function UploadDropzone({
           }}
           disabled={disabled}
         />
-        <UploadCloud
-          className={cn("h-7 w-7 transition-colors duration-300", dragOver ? "text-gold-deep" : "text-muted-foreground")}
-          strokeWidth={1.5}
-        />
-        <span className="font-condensed text-xs uppercase tracking-[0.25em] text-gold-deep">Thả ảnh vào đây</span>
-        <span className="text-sm text-muted-foreground">{hint}</span>
+        <span
+          className={cn(
+            "grid h-14 w-14 place-items-center rounded-2xl border bg-card shadow-sm transition-all duration-300 group-hover:-translate-y-0.5",
+            dragOver ? "scale-110 border-gold/50 shadow-gold/20" : "border-border/80"
+          )}
+        >
+          <UploadCloud
+            className={cn(
+              "h-6 w-6 transition-colors duration-300",
+              dragOver ? "text-gold-deep" : "text-muted-foreground group-hover:text-teal-deep"
+            )}
+            strokeWidth={1.5}
+          />
+        </span>
+        <span className="mt-1 text-base font-semibold text-foreground">
+          {dragOver ? "Thả ảnh để bắt đầu" : "Kéo & thả ảnh vào đây"}
+        </span>
+        <span className="max-w-60 text-xs leading-relaxed text-muted-foreground">{hint}</span>
+        <span
+          className={cn(
+            "mt-2 inline-flex h-9 items-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-all group-hover:shadow-md",
+            disabled && "opacity-50"
+          )}
+        >
+          Chọn ảnh
+        </span>
       </label>
     </ScopeFrame>
   );

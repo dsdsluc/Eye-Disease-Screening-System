@@ -82,16 +82,35 @@ export default async function DoctorPatientDetailPage({ params }: { params: Prom
         }}
       />
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+      <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="mb-4 flex items-center gap-2 font-condensed text-xs uppercase tracking-[0.2em] text-teal-deep">
-            <Stethoscope className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Võng mạc tiểu đường -- {reviewedScans.length} ca đã khám
-          </p>
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">Lịch sử chẩn đoán</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">Chỉ gồm các ca đã được bác sĩ chốt.</p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card px-3 py-1 text-xs text-muted-foreground shadow-xs">
+          Tổng
+          <span className="font-mono font-semibold text-foreground">
+            {reviewedScans.length + reviewedScreenings.length + reviewedGlaucomaScreenings.length + reviewedCataractScreenings.length}
+          </span>
+          ca
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04)]">
+          <div className="flex items-center justify-between gap-3 border-b border-border/60 px-5 py-3.5">
+            <h3 className="flex items-center gap-3 text-sm font-semibold text-foreground">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-teal-deep/10 text-teal-deep">
+                <Stethoscope className="h-4 w-4" strokeWidth={1.75} />
+              </span>
+              Võng mạc tiểu đường
+            </h3>
+            <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] text-muted-foreground">{reviewedScans.length} ca</span>
+          </div>
           {reviewedScans.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Chưa có ca nào được bác sĩ chốt.</p>
+            <p className="px-5 py-8 text-center text-sm text-muted-foreground">Chưa có ca nào được bác sĩ chốt.</p>
           ) : (
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col divide-y divide-border/60">
               {reviewedScans.map((scan) => (
                 <PatientCaseItem
                   key={scan.id}
@@ -107,17 +126,22 @@ export default async function DoctorPatientDetailPage({ params }: { params: Prom
               ))}
             </div>
           )}
-        </div>
+        </section>
 
-        <div>
-          <p className="mb-4 flex items-center gap-2 font-condensed text-xs uppercase tracking-[0.2em] text-gold-deep">
-            <Microscope className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Đa bệnh (thử nghiệm) -- {reviewedScreenings.length} ca đã khám
-          </p>
+        <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04)]">
+          <div className="flex items-center justify-between gap-3 border-b border-border/60 px-5 py-3.5">
+            <h3 className="flex items-center gap-3 text-sm font-semibold text-foreground">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gold-deep/10 text-gold-deep">
+                <Microscope className="h-4 w-4" strokeWidth={1.75} />
+              </span>
+              Đa bệnh (thử nghiệm)
+            </h3>
+            <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] text-muted-foreground">{reviewedScreenings.length} ca</span>
+          </div>
           {reviewedScreenings.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Chưa có lượt sàng lọc nào được bác sĩ chốt.</p>
+            <p className="px-5 py-8 text-center text-sm text-muted-foreground">Chưa có lượt sàng lọc nào được bác sĩ chốt.</p>
           ) : (
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col divide-y divide-border/60">
               {reviewedScreenings.map((screening) => (
                 <PatientScreeningItem
                   key={screening.id}
@@ -132,17 +156,22 @@ export default async function DoctorPatientDetailPage({ params }: { params: Prom
               ))}
             </div>
           )}
-        </div>
+        </section>
 
-        <div>
-          <p className="mb-4 flex items-center gap-2 font-condensed text-xs uppercase tracking-[0.2em] text-teal-deep">
-            <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Tăng nhãn áp -- {reviewedGlaucomaScreenings.length} ca đã khám
-          </p>
+        <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04)]">
+          <div className="flex items-center justify-between gap-3 border-b border-border/60 px-5 py-3.5">
+            <h3 className="flex items-center gap-3 text-sm font-semibold text-foreground">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-teal-deep/10 text-teal-deep">
+                <Eye className="h-4 w-4" strokeWidth={1.75} />
+              </span>
+              Tăng nhãn áp
+            </h3>
+            <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] text-muted-foreground">{reviewedGlaucomaScreenings.length} ca</span>
+          </div>
           {reviewedGlaucomaScreenings.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Chưa có lượt sàng lọc nào được bác sĩ chốt.</p>
+            <p className="px-5 py-8 text-center text-sm text-muted-foreground">Chưa có lượt sàng lọc nào được bác sĩ chốt.</p>
           ) : (
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col divide-y divide-border/60">
               {reviewedGlaucomaScreenings.map((screening) => (
                 <PatientGlaucomaItem
                   key={screening.id}
@@ -157,17 +186,22 @@ export default async function DoctorPatientDetailPage({ params }: { params: Prom
               ))}
             </div>
           )}
-        </div>
+        </section>
 
-        <div>
-          <p className="mb-4 flex items-center gap-2 font-condensed text-xs uppercase tracking-[0.2em] text-sev-1">
-            <ScanFace className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Đục thủy tinh thể -- {reviewedCataractScreenings.length} ca đã khám
-          </p>
+        <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04)]">
+          <div className="flex items-center justify-between gap-3 border-b border-border/60 px-5 py-3.5">
+            <h3 className="flex items-center gap-3 text-sm font-semibold text-foreground">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sev-1/10 text-sev-1">
+                <ScanFace className="h-4 w-4" strokeWidth={1.75} />
+              </span>
+              Đục thủy tinh thể
+            </h3>
+            <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] text-muted-foreground">{reviewedCataractScreenings.length} ca</span>
+          </div>
           {reviewedCataractScreenings.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Chưa có lượt sàng lọc nào được bác sĩ chốt.</p>
+            <p className="px-5 py-8 text-center text-sm text-muted-foreground">Chưa có lượt sàng lọc nào được bác sĩ chốt.</p>
           ) : (
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col divide-y divide-border/60">
               {reviewedCataractScreenings.map((screening) => (
                 <PatientCataractItem
                   key={screening.id}
@@ -182,7 +216,7 @@ export default async function DoctorPatientDetailPage({ params }: { params: Prom
               ))}
             </div>
           )}
-        </div>
+        </section>
       </div>
     </>
   );

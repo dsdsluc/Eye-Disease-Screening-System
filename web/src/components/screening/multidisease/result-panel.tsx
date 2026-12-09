@@ -76,7 +76,7 @@ export function MultidiseaseResultPanel({
           transition={{ delay: 0.15, duration: 0.5 }}
           className="min-w-0"
         >
-          <span className="font-condensed text-xs uppercase tracking-[0.25em] text-teal-deep">Tín hiệu mạnh nhất</span>
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-md bg-teal-deep/10 px-2 py-0.5 font-condensed text-[10px] font-semibold uppercase tracking-wider text-teal-deep">Tín hiệu mạnh nhất</span>
           <div className="mt-1 flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 sm:justify-start">
             <span className="text-3xl font-semibold" style={{ color: topInfo.color }}>
               {topInfo.label}

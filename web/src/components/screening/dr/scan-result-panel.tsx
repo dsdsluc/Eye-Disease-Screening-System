@@ -84,7 +84,7 @@ export function ScanResultPanel({
         )}
 
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }}>
-          <span className="font-condensed text-xs uppercase tracking-[0.25em] text-teal-deep">Mức độ</span>
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-md bg-teal-deep/10 px-2 py-0.5 font-condensed text-[10px] font-semibold uppercase tracking-wider text-teal-deep">Mức độ</span>
           <div className="mt-1 flex items-baseline gap-4">
             <span className="font-mono text-7xl font-semibold" style={{ color: gradeColor }}>
               {grade}
@@ -120,7 +120,7 @@ export function ScanResultPanel({
           <button
             type="button"
             onClick={onToggleTechnical}
-            className="flex items-center gap-1 font-condensed text-[10px] uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
+            className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
             Chi tiết kỹ thuật
             <ChevronDown className={cn("h-3 w-3 transition-transform duration-300", showTechnical && "rotate-180")} />
@@ -136,7 +136,7 @@ export function ScanResultPanel({
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               className="overflow-hidden"
             >
-              <div className="glossy shadow-bubble rounded-2xl border border-border bg-card px-6 py-5">
+              <div className="rounded-2xl border border-border/70 bg-secondary/30 px-6 py-5">
                 <BackboneReadout scores={backboneScores} />
               </div>
             </motion.div>

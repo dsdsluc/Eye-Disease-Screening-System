@@ -101,15 +101,41 @@ function predictedKind(detail: string | null): string | null {
   return detail?.match(/có vẻ giống: (\w+)/)?.[1] ?? null;
 }
 
-function wrongKindMessage(kind: ImageKind, predicted: string | null, slotLabel: string): string {
+/** A refused upload, split for the UI: a short `title`, one-sentence
+ * `error` (what's wrong -- kept as the field name older callers read), and
+ * a `hint` (what to do instead). */
+type RefusalBody = { error: string; title: string; hint: string; code: "wrong_kind" | "unreadable" };
+
+function wrongKindMessage(kind: ImageKind, predicted: string | null, slotLabel: string): RefusalBody {
+  const title = "Ảnh không đúng loại";
   if (kind === "fundus") {
     return predicted === "external_eye"
-      ? `Ảnh này giống ảnh chụp mắt ngoài, không phải ảnh đáy mắt. Ô "${slotLabel}" cần ảnh chụp bằng máy chụp đáy mắt — nếu đây là ảnh mắt ngoài, hãy tải vào ô "Mắt ngoài".`
-      : `Ảnh này không phải ảnh chụp đáy mắt. Ô "${slotLabel}" cần ảnh chụp bằng máy chụp đáy mắt.`;
+      ? {
+          code: "wrong_kind",
+          title,
+          error: `Ảnh này giống ảnh chụp mắt ngoài — ô "${slotLabel}" cần ảnh từ máy chụp đáy mắt.`,
+          hint: `Nếu đây là ảnh mắt ngoài, hãy tải vào ô "Mắt ngoài".`,
+        }
+      : {
+          code: "wrong_kind",
+          title,
+          error: `Ảnh này không phải ảnh chụp đáy mắt.`,
+          hint: `Ô "${slotLabel}" cần ảnh từ máy chụp đáy mắt.`,
+        };
   }
   return predicted === "fundus"
-    ? `Ảnh này là ảnh chụp đáy mắt, không phải ảnh mắt ngoài. Hãy tải vào ô "Đáy mắt phải" hoặc "Đáy mắt trái"; ô "Mắt ngoài" cần ảnh chụp cận mắt bằng máy ảnh/điện thoại.`
-    : `Ảnh này không giống ảnh chụp mắt ngoài. Ô "Mắt ngoài" cần ảnh chụp cận mắt, thấy rõ mống mắt và đồng tử (ảnh nửa người hoặc ảnh xa thường không được nhận).`;
+    ? {
+        code: "wrong_kind",
+        title,
+        error: `Đây là ảnh chụp đáy mắt — ô "Mắt ngoài" cần ảnh chụp cận mắt bằng máy ảnh hoặc điện thoại.`,
+        hint: `Tải ảnh này vào ô "Đáy mắt phải" hoặc "Đáy mắt trái".`,
+      }
+    : {
+        code: "wrong_kind",
+        title,
+        error: `Ảnh này không giống ảnh chụp mắt ngoài.`,
+        hint: `Chụp cận mắt, thấy rõ mống mắt và đồng tử — ảnh nửa người hoặc chụp xa thường không được nhận.`,
+      };
 }
 
 /** Runs the inference service's modality gate for the slot's kind: fundus
@@ -131,16 +157,17 @@ async function checkPhotoKind(
     return { quality: null };
   } catch (e) {
     if (e instanceof InferenceError && e.status === 422) {
-      const message = wrongKindMessage(kind, predictedKind(e.rawDetail), slotLabel);
-      return { refused: NextResponse.json({ error: message }, { status: 422 }) };
+      const body = wrongKindMessage(kind, predictedKind(e.rawDetail), slotLabel);
+      return { refused: NextResponse.json(body, { status: 422 }) };
     }
     if (e instanceof InferenceError && e.status === 400) {
-      return {
-        refused: NextResponse.json(
-          { error: "Không đọc được ảnh này (file hỏng hoặc không phải ảnh). Vui lòng chọn ảnh khác." },
-          { status: 400 }
-        ),
+      const body: RefusalBody = {
+        code: "unreadable",
+        title: "Không đọc được ảnh",
+        error: "File bị hỏng hoặc không phải ảnh.",
+        hint: "Chọn một file JPG hoặc PNG khác.",
       };
+      return { refused: NextResponse.json(body, { status: 400 }) };
     }
     console.warn("[encounter images] photo kind check skipped -- inference service unavailable:", e);
     return { quality: null };

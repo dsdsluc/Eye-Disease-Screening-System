@@ -23,7 +23,7 @@ export function DoctorGlaucomaView({ result, caseId }: { result: GlaucomaResult;
         <Eye className="h-4 w-4 shrink-0" strokeWidth={1.75} />
         Sàng lọc tăng nhãn áp -- mô hình chuyên biệt, không thay thế đo nhãn áp hay khám chuyên khoa.
       </div>
-      <div className="relative overflow-hidden rounded-[2rem] border border-border/60 bg-linear-to-br from-secondary/70 via-background to-background sm:rounded-[2.75rem]">
+      <div className="relative isolate overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04),0_24px_48px_-28px_rgba(23,19,16,0.18)]">
         <GlaucomaResultPanel
           imageUrl={result.cloudUrl}
           imageAlt="Ảnh đáy mắt đã sàng lọc"

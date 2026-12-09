@@ -18,7 +18,7 @@ export type DoctorProfile = {
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="flex items-center gap-2.5 text-sm font-semibold tracking-wide text-foreground uppercase">
+    <h2 className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-foreground">
       <span className="h-4 w-1 shrink-0 rounded-full bg-gold-deep" />
       {children}
     </h2>
@@ -40,7 +40,7 @@ export function DoctorProfileCard({ doctor }: { doctor: DoctorProfile }) {
   const educationLines = doctor.education?.split("\n").filter(Boolean) ?? [];
 
   return (
-    <div className="glossy shadow-bubble grid overflow-hidden rounded-[1.75rem] border border-border/60 lg:grid-cols-[300px_1fr]">
+    <div className="grid overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-[0_1px_2px_rgba(23,19,16,0.04),0_24px_48px_-28px_rgba(23,19,16,0.18)] lg:grid-cols-[300px_1fr]">
       {/* Sidebar -- identity, contact, and the one headline stat (years of
           experience), the way a resume's own sidebar column works. */}
       <div className="relative flex flex-col items-center gap-6 overflow-hidden bg-linear-to-br from-maroon-deep to-gold-deep/90 px-8 py-10 text-center text-white">
@@ -61,7 +61,7 @@ export function DoctorProfileCard({ doctor }: { doctor: DoctorProfile }) {
         <div className="relative">
           <p className="text-xl leading-snug font-bold text-white">{displayName}</p>
           {doctor.specialty && (
-            <span className="mt-2.5 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-medium tracking-wide text-white uppercase">
+            <span className="mt-2.5 inline-block rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
               {doctor.specialty}
             </span>
           )}
@@ -70,7 +70,7 @@ export function DoctorProfileCard({ doctor }: { doctor: DoctorProfile }) {
         {doctor.yearsOfExperience !== null && (
           <div className="relative flex flex-col items-center border-t border-white/25 pt-6">
             <span className="font-mono text-4xl font-bold text-white">{doctor.yearsOfExperience}</span>
-            <span className="text-xs tracking-wide text-white/80 uppercase">năm kinh nghiệm</span>
+            <span className="mt-1 text-xs text-white/80">năm kinh nghiệm</span>
           </div>
         )}
 
@@ -107,9 +107,9 @@ export function DoctorProfileCard({ doctor }: { doctor: DoctorProfile }) {
       <div className="flex flex-col gap-9 bg-card px-8 py-10 sm:px-10">
         <div>
           <SectionHeading>Thông tin hành nghề</SectionHeading>
-          <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <p className="flex items-center gap-1.5 font-condensed text-[10px] tracking-wider text-muted-foreground uppercase">
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Award className="h-3.5 w-3.5 text-teal-deep" strokeWidth={1.75} />
                 Số chứng chỉ hành nghề
               </p>
@@ -118,7 +118,7 @@ export function DoctorProfileCard({ doctor }: { doctor: DoctorProfile }) {
               </p>
             </div>
             <div>
-              <p className="flex items-center gap-1.5 font-condensed text-[10px] tracking-wider text-muted-foreground uppercase">
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Briefcase className="h-3.5 w-3.5 text-maroon-deep" strokeWidth={1.75} />
                 Nơi công tác
               </p>
@@ -127,7 +127,7 @@ export function DoctorProfileCard({ doctor }: { doctor: DoctorProfile }) {
               </p>
             </div>
             <div>
-              <p className="flex items-center gap-1.5 font-condensed text-[10px] tracking-wider text-muted-foreground uppercase">
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <CalendarDays className="h-3.5 w-3.5 text-gold-deep" strokeWidth={1.75} />
                 Tham gia hệ thống
               </p>
@@ -160,7 +160,7 @@ export function DoctorProfileCard({ doctor }: { doctor: DoctorProfile }) {
         {doctor.bio && (
           <div>
             <SectionHeading>Giới thiệu</SectionHeading>
-            <div className="relative mt-5 rounded-2xl bg-secondary/40 px-6 py-5">
+            <div className="relative mt-5 rounded-xl border border-border/60 bg-secondary/30 px-6 py-5">
               <Quote className="absolute top-4 left-4 h-5 w-5 text-gold/40" strokeWidth={2} />
               <p className="pl-7 text-sm leading-relaxed whitespace-pre-line text-foreground">{doctor.bio}</p>
             </div>

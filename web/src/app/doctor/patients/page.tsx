@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Search, UserRound, X } from "lucide-react";
+import { Plus, Search, UserRound, X } from "lucide-react";
 
 import { prisma } from "@/lib/server/db/prisma";
 import { ScopeFrame } from "@/components/common/media/scope-frame";
 import { PatientCard } from "@/components/doctor/patients/patient-card";
+import { DoctorPageHeader, doctorSearchInputClass } from "@/components/doctor/layout/doctor-page-header";
 
 /** "Bệnh nhân" -- same bigger-card upgrade Hàng đợi already got (see
  * queue/page.tsx), not the old thin list-row version, but focused on the
@@ -51,6 +52,19 @@ export default async function DoctorPatientsPage({ searchParams }: { searchParam
 
   return (
     <>
+      <DoctorPageHeader
+        title="Bệnh nhân"
+        description="Hồ sơ, lịch sử sàng lọc và các lượt khám của từng bệnh nhân."
+        actions={
+          <Link
+            href="/doctor/new-case"
+            className="glossy shadow-bubble inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-transform active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2} />
+            Ca mới
+          </Link>
+        }
+      />
       {/* Toolbar: count on the left, compact search on the right */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-baseline gap-2 text-sm text-muted-foreground">
@@ -73,13 +87,13 @@ export default async function DoctorPatientsPage({ searchParams }: { searchParam
             name="q"
             defaultValue={query}
             placeholder="Tên, email, mã BN hoặc SĐT…"
-            className="h-9 w-full rounded-xl border border-border bg-card pr-3 pl-10 text-sm text-foreground outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className={doctorSearchInputClass}
           />
         </form>
       </div>
 
       {patients.length === 0 ? (
-        <div className="flex flex-col items-center gap-6 rounded-[2rem] border border-border/60 bg-linear-to-br from-secondary/70 via-background to-background px-6 py-20 text-center sm:rounded-[2.75rem]">
+        <div className="flex flex-col items-center gap-6 rounded-[1.75rem] border border-dashed border-border bg-card px-6 py-20 text-center">
           <ScopeFrame size={140} ringColor="var(--color-border)" interiorClassName="bg-linear-to-br from-secondary to-background">
             <div className="flex h-full w-full items-center justify-center">
               <UserRound className="h-6 w-6 text-muted-foreground" strokeWidth={1.5} />

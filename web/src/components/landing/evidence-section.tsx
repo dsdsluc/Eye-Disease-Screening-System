@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 
 import { AnimatedNumber } from "@/components/common/charts/animated-number";
 import { RadialRing } from "@/components/common/charts/radial-ring";
+import { SectionHeading } from "@/components/landing/section-heading";
 
 const BACKBONES = ["Inception v4", "Inception-ResNet v2", "SE-ResNeXt50", "SE-ResNeXt101"];
 
@@ -29,10 +30,10 @@ const MODELS: {
 }[] = [
   {
     name: "Tăng nhãn áp",
-    value: 77.7,
+    value: 78.8,
     decimals: 1,
     metric: "F1 · toàn bộ pipeline",
-    note: "Đo trên 770 ảnh, gồm cả bước tự khoanh vùng đĩa thị. Trên tập validate: 87.3%.",
+    note: "Đo trên 770 ảnh, gồm cả bước tự khoanh vùng đĩa thị; ngưỡng 0.40, recall 85.2%. Trên tập validate: 87.3%.",
     dataset: "EyePACS-AIROGS",
   },
   {
@@ -45,10 +46,10 @@ const MODELS: {
   },
   {
     name: "Chất lượng ảnh",
-    value: 88.6,
+    value: 88.5,
     decimals: 1,
-    metric: "Accuracy · 3 mức",
-    note: "Phân loại ảnh tốt, dùng được hoặc cần chụp lại.",
+    metric: "Accuracy · 3 mức · công bố",
+    note: "Phân loại ảnh tốt, dùng được hoặc cần chụp lại. Số liệu do tác giả QuickQual công bố trên EyeQ, Fundas dùng nguyên mô hình.",
     dataset: "EyeQ · QuickQual",
   },
   {
@@ -77,56 +78,60 @@ const fadeUp = {
 
 /** "Kiểm chứng minh bạch" -- merges the old grading-scale showcase (kept its
  * dark teal stage) and the old trust section into one place for every
- * model's numbers: the DR ensemble as the headline panel (QWK ring, test
- * accuracy, the 4 x 5 backbone breakdown, and the 0-4 scale it grades on),
+ * model's numbers: the DR ensemble as the headline panel (cross-validation
+ * QWK ring, the 4 x 5 backbone breakdown, and the 0-4 scale it grades on),
  * then one compact card per other model: metric (incl. where it was
  * measured), what the model does, and its dataset. */
 export function EvidenceSection() {
   return (
-    <section id="do-tin-cay" className="px-4 pt-32 pb-20 sm:px-6">
-      <div className="dark glossy relative overflow-hidden rounded-[2.5rem] bg-[#12312e] py-16 text-[#f4f1ea]">
+    <section id="do-tin-cay" className="scroll-mt-24 px-4 pt-16 pb-20 sm:px-6">
+      <div className="dark relative isolate overflow-hidden rounded-[2.5rem] bg-[#12312e] py-20 text-[#f4f1ea]">
+        {/* Soft teal/gold light pools + a faint dot grid -- gives the dark
+            stage depth instead of a flat fill. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-40 -left-32 -z-10 h-112 w-112 rounded-full bg-[#7fd6cc]/15 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-40 -bottom-48 -z-10 h-120 w-120 rounded-full bg-gold/10 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 opacity-40"
+          style={{
+            backgroundImage: "radial-gradient(rgba(244,241,234,0.12) 1px, transparent 1px)",
+            backgroundSize: "22px 22px",
+            maskImage: "linear-gradient(to bottom, black, transparent 70%)",
+            WebkitMaskImage: "linear-gradient(to bottom, black, transparent 70%)",
+          }}
+        />
         <div className="relative mx-auto max-w-6xl px-6">
-          <motion.p
-            {...fadeUp}
-            transition={{ duration: 0.5 }}
-            className="mb-3 font-condensed text-xs uppercase tracking-[0.3em] text-[#7fd6cc]"
-          >
-            Kiểm chứng minh bạch
-          </motion.p>
-          <motion.h2
-            {...fadeUp}
-            transition={{ duration: 0.5, delay: 0.05 }}
-            className="text-2xl leading-snug font-semibold tracking-tight sm:text-3xl"
-          >
-            Số liệu thật của từng mô hình, không phải lời quảng cáo.
-          </motion.h2>
+          <SectionHeading
+            tone="dark"
+            eyebrow="Kiểm chứng minh bạch"
+            title="Số liệu thật của từng mô hình, không phải lời quảng cáo."
+            description="Mỗi con số đều ghi rõ đo trên tập dữ liệu nào và theo chỉ số gì."
+          />
 
           {/* Headline panel: DR ensemble */}
           <motion.div
             {...fadeUp}
             transition={{ duration: 0.5, delay: 0.1 }}
-            className="mt-10 grid gap-8 rounded-[2rem] border border-white/10 bg-white/4 p-7 sm:p-9 lg:grid-cols-[auto_1fr_1.1fr] lg:gap-10"
+            className="mt-12 grid gap-8 rounded-[2rem] border border-white/10 bg-white/[0.04] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-sm p-7 sm:p-9 lg:grid-cols-[auto_1fr_1.1fr] lg:gap-10"
           >
             <div className="flex flex-col items-center gap-3 lg:items-start">
-              <RadialRing value={0.9524} size={132} strokeWidth={10} color="#7fd6cc">
+              <RadialRing value={0.919} size={132} strokeWidth={10} color="#7fd6cc">
                 <span className="font-mono text-2xl font-semibold">
-                  <AnimatedNumber value={0.9524} decimals={4} />
+                  <AnimatedNumber value={0.919} decimals={3} />
                 </span>
               </RadialRing>
               <span className="text-center font-condensed text-[11px] uppercase tracking-wider text-[#f4f1ea]/60 lg:text-left">
-                QWK · Võng mạc tiểu đường
+                QWK trung bình 20 fold · kiểm định chéo
               </span>
             </div>
 
             <div className="flex flex-col justify-center gap-5 border-t border-white/10 pt-7 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
-              <div>
-                <p className="font-mono text-3xl font-semibold">
-                  <AnimatedNumber value={80} />%
-                </p>
-                <p className="mt-1 text-sm text-[#f4f1ea]/70">
-                  Độ chính xác trên 20 ảnh kiểm thử — 4 ca lệch, đều chỉ lệch 1 bậc.
-                </p>
-              </div>
               <div>
                 <p className="font-mono text-3xl font-semibold">
                   <AnimatedNumber value={20} />
@@ -183,7 +188,7 @@ export function EvidenceSection() {
                 {...fadeUp}
                 transition={{ duration: 0.5, delay: 0.05 * i }}
                 className={
-                  "flex flex-col rounded-3xl border border-white/10 bg-white/4 p-6 " +
+                  "flex flex-col rounded-3xl border border-white/10 bg-white/[0.04] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors duration-300 hover:border-white/20 hover:bg-white/[0.07] " +
                   (i === MODELS.length - 1 ? "sm:col-span-2 lg:col-span-1" : "")
                 }
               >

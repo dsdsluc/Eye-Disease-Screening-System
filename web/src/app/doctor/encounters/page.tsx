@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/server/db/prisma";
 import { isEncounterService } from "@/lib/doctor/encounter";
 import { EncounterList, type EncounterRow } from "@/components/doctor/encounter/encounter-list";
+import { DoctorPageHeader } from "@/components/doctor/layout/doctor-page-header";
 
 /** "Ca đã khám" -- every lượt khám, newest first, as a table (search,
  * status tabs). Each row opens /doctor/encounters/[id]. */
@@ -38,5 +39,13 @@ export default async function DoctorEncountersPage() {
     prescriptionCount: e._count.prescriptions,
   }));
 
-  return <EncounterList rows={rows} />;
+  return (
+    <>
+      <DoctorPageHeader
+        title="Ca đã khám"
+        description="Mọi lượt khám tại cơ sở — đang khám, đã hoàn tất hoặc đã hủy."
+      />
+      <EncounterList rows={rows} />
+    </>
+  );
 }

@@ -8,6 +8,7 @@ import { ScreeningQueueCard } from "@/components/doctor/queue/screening-queue-ca
 import { GlaucomaQueueCard } from "@/components/doctor/queue/glaucoma-queue-card";
 import { CataractQueueCard } from "@/components/doctor/queue/cataract-queue-card";
 import { AmdQueueCard } from "@/components/doctor/queue/amd-queue-card";
+import { DoctorPageHeader, doctorSearchInputClass, doctorSegmentClass, doctorSegmentItemClass } from "@/components/doctor/layout/doctor-page-header";
 
 /** "Ca online" -- results of the patients' OWN online screenings
  * (encounterId = null) that no doctor has confirmed yet, one section per
@@ -83,9 +84,13 @@ export default async function DoctorQueuePage({
 
   return (
     <>
+      <DoctorPageHeader
+        title="Ca online chờ xem"
+        description="Các ca bệnh nhân tự sàng lọc online, chưa có bác sĩ xác nhận — mở từng ca để đối chiếu và kết luận."
+      />
       {/* Toolbar: model filter (segmented) on the left, compact search on the right */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex w-fit max-w-full overflow-x-auto rounded-xl bg-secondary p-1">
+        <div className={doctorSegmentClass}>
           {QUEUE_TYPES.map((t) => {
             const params = new URLSearchParams();
             if (t.key) params.set("type", t.key);
@@ -96,10 +101,7 @@ export default async function DoctorQueuePage({
               <Link
                 key={t.key || "all"}
                 href={href}
-                className={
-                  "shrink-0 rounded-lg px-3 py-1.5 text-sm transition-all " +
-                  (active ? "bg-card font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")
-                }
+                className={doctorSegmentItemClass(active)}
               >
                 {t.label}
               </Link>
@@ -113,14 +115,14 @@ export default async function DoctorQueuePage({
             name="q"
             defaultValue={query}
             placeholder="Tên hoặc email bệnh nhân…"
-            className="h-9 w-full rounded-xl border border-border bg-card pr-3 pl-10 text-sm text-foreground outline-none transition-shadow focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className={doctorSearchInputClass}
           />
           {type && <input type="hidden" name="type" value={type} />}
         </form>
       </div>
 
       {isEmpty ? (
-        <div className="flex flex-col items-center gap-6 rounded-[2rem] border border-border/60 bg-linear-to-br from-secondary/70 via-background to-background px-6 py-20 text-center sm:rounded-[2.75rem]">
+        <div className="flex flex-col items-center gap-6 rounded-[1.75rem] border border-dashed border-border bg-card px-6 py-20 text-center">
           <ScopeFrame size={140} ringColor="var(--color-border)" interiorClassName="bg-linear-to-br from-secondary to-background">
             <div className="flex h-full w-full items-center justify-center">
               <ScanLine className="h-6 w-6 text-muted-foreground" strokeWidth={1.5} />
@@ -134,9 +136,11 @@ export default async function DoctorQueuePage({
         <div className="flex flex-col gap-10">
           {show("dr") && scans.length > 0 && (
             <div>
-              <p className="mb-4 font-condensed text-xs uppercase tracking-[0.2em] text-teal-deep">
+              <h2 className="mb-4 flex items-center gap-2.5 text-sm font-semibold text-foreground">
+                <span className="h-2 w-2 rounded-full bg-teal-deep" />
                 Sàng lọc võng mạc · {scans.length} ca chờ xử lý
-              </p>
+                <span className="h-px flex-1 bg-border/70" />
+              </h2>
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {scans.map((scan, i) => (
                   <QueueCard
@@ -162,9 +166,11 @@ export default async function DoctorQueuePage({
 
           {show("multidisease") && screenings.length > 0 && (
             <div>
-              <p className="mb-4 font-condensed text-xs uppercase tracking-[0.2em] text-gold-deep">
+              <h2 className="mb-4 flex items-center gap-2.5 text-sm font-semibold text-foreground">
+                <span className="h-2 w-2 rounded-full bg-gold-deep" />
                 Sàng lọc đa bệnh (thử nghiệm) · {screenings.length} ca chờ xử lý
-              </p>
+                <span className="h-px flex-1 bg-border/70" />
+              </h2>
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {screenings.map((screening, i) => (
                   <ScreeningQueueCard
@@ -187,9 +193,11 @@ export default async function DoctorQueuePage({
 
           {show("glaucoma") && glaucomaScreenings.length > 0 && (
             <div>
-              <p className="mb-4 font-condensed text-xs uppercase tracking-[0.2em] text-teal-deep">
+              <h2 className="mb-4 flex items-center gap-2.5 text-sm font-semibold text-foreground">
+                <span className="h-2 w-2 rounded-full bg-teal-deep" />
                 Sàng lọc tăng nhãn áp · {glaucomaScreenings.length} ca chờ xử lý
-              </p>
+                <span className="h-px flex-1 bg-border/70" />
+              </h2>
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {glaucomaScreenings.map((screening, i) => (
                   <GlaucomaQueueCard
@@ -212,9 +220,11 @@ export default async function DoctorQueuePage({
 
           {show("cataract") && cataractScreenings.length > 0 && (
             <div>
-              <p className="mb-4 font-condensed text-xs uppercase tracking-[0.2em] text-sev-1">
+              <h2 className="mb-4 flex items-center gap-2.5 text-sm font-semibold text-foreground">
+                <span className="h-2 w-2 rounded-full bg-sev-1" />
                 Sàng lọc đục thủy tinh thể · {cataractScreenings.length} ca chờ xử lý
-              </p>
+                <span className="h-px flex-1 bg-border/70" />
+              </h2>
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {cataractScreenings.map((screening, i) => (
                   <CataractQueueCard
@@ -237,9 +247,11 @@ export default async function DoctorQueuePage({
 
           {show("amd") && amdScreenings.length > 0 && (
             <div>
-              <p className="mb-4 font-condensed text-xs uppercase tracking-[0.2em] text-sev-3">
+              <h2 className="mb-4 flex items-center gap-2.5 text-sm font-semibold text-foreground">
+                <span className="h-2 w-2 rounded-full bg-sev-3" />
                 Sàng lọc thoái hóa điểm vàng · {amdScreenings.length} ca chờ xử lý
-              </p>
+                <span className="h-px flex-1 bg-border/70" />
+              </h2>
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {amdScreenings.map((screening, i) => (
                   <AmdQueueCard

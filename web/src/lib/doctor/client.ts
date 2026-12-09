@@ -347,12 +347,30 @@ export async function updateEncounter(
   await parseOrThrow(res, "Không cập nhật được lượt khám.");
 }
 
+/** A refused encounter-photo upload. `title`/`hint` are set when the API
+ * explains the refusal (wrong kind of photo, unreadable file); otherwise
+ * only `message` is. */
+export class ImageUploadError extends Error {
+  constructor(
+    message: string,
+    readonly title: string | null = null,
+    readonly hint: string | null = null,
+    readonly code: "wrong_kind" | "unreadable" | null = null
+  ) {
+    super(message);
+    this.name = "ImageUploadError";
+  }
+}
+
 export async function uploadEncounterImage(id: string, slot: ImageSlot, file: File): Promise<void> {
   const form = new FormData();
   form.append("slot", slot);
   form.append("file", file);
   const res = await fetch(`/api/doctor/encounters/${id}/images`, { method: "POST", body: form });
-  await parseOrThrow(res, "Không tải được ảnh lên.");
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ImageUploadError(body?.error ?? "Không tải được ảnh lên.", body?.title ?? null, body?.hint ?? null, body?.code ?? null);
+  }
 }
 
 export async function runEncounterAnalysis(id: string, service: EncounterService, imageId: string): Promise<void> {

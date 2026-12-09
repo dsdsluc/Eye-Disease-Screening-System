@@ -38,14 +38,14 @@ export function EdgeDrawer({
         >
           {/* Same surface as the pages' main box: soft secondary -> background
               gradient + faint gold glow, solid enough to read over the page. */}
-          <div className="relative isolate flex flex-col overflow-hidden rounded-[2rem] border border-border/60 bg-linear-to-br from-secondary via-background to-background p-6 shadow-xl shadow-black/5">
+          <div className="relative isolate flex flex-col overflow-hidden rounded-3xl border border-border/70 bg-card/95 p-6 shadow-[0_24px_60px_-20px_rgba(23,19,16,0.28)] backdrop-blur-xl">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-16 -left-16 -z-10 h-48 w-48 rounded-full opacity-20 blur-3xl"
               style={{ background: "radial-gradient(circle, var(--color-gold) 0%, transparent 70%)" }}
             />
             <div className="flex items-center justify-between">
-              <p className="font-condensed text-[10px] uppercase tracking-wider text-teal-deep">{label}</p>
+              <p className="inline-flex items-center gap-1.5 rounded-md bg-teal-deep/10 px-2 py-0.5 font-condensed text-[10px] font-semibold uppercase tracking-wider text-teal-deep">{label}</p>
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
@@ -69,7 +69,7 @@ export function EdgeDrawer({
           transition={{ duration: 0.3 }}
           style={{ y: "-50%" }}
           aria-label={`Mở ${label.toLowerCase()}`}
-          className="glossy fixed top-1/2 left-0 z-40 hidden flex-col items-center gap-2 rounded-r-2xl border border-l-0 border-border/60 bg-card/90 py-4 pr-2 pl-1.5 text-muted-foreground backdrop-blur-xl transition-colors hover:text-teal-deep lg:flex"
+          className="fixed top-1/2 left-0 z-40 hidden flex-col items-center gap-2 rounded-r-2xl border border-l-0 border-border/70 bg-card/95 py-4 pr-2 pl-1.5 text-muted-foreground shadow-[0_8px_24px_-12px_rgba(23,19,16,0.25)] backdrop-blur-xl transition-all hover:pr-3 hover:text-teal-deep lg:flex"
         >
           <ChevronsRight className="h-4 w-4" strokeWidth={1.75} />
           <span className="font-condensed text-[10px] uppercase tracking-wider [writing-mode:vertical-rl]">{label}</span>
@@ -102,7 +102,7 @@ export function DrawerList({
       <ul className="mt-3 flex flex-col gap-3.5">
         {items.map((item) => (
           <li key={item.title} className="flex items-start gap-3">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-teal-deep/10">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-teal-deep/10">
               <item.icon className="h-3.5 w-3.5 text-teal-deep" strokeWidth={1.75} />
             </span>
             <span>

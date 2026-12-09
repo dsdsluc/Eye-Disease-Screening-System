@@ -39,7 +39,7 @@ export function ScreeningQueueCard({ screening, index }: { screening: QueueScree
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.4, delay: Math.min(index * 0.05, 0.3), ease: [0.16, 1, 0.3, 1] }}
     >
-      <div className="group relative grid grid-cols-[auto_1fr] items-start gap-7 rounded-2xl border border-dashed border-border/70 bg-card/60 p-6 transition-colors hover:bg-secondary/40">
+      <div className="group relative grid grid-cols-[auto_1fr] items-start gap-7 rounded-2xl border border-dashed border-border bg-card/60 p-6 transition-colors hover:border-teal-deep/40 hover:bg-card">
         {/* Sibling, not an ancestor, of the zoom trigger below -- see
             QueueCard's own comment on why (nesting a <button> inside this
             <a> would be invalid HTML and the click would just bubble into

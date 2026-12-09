@@ -89,7 +89,7 @@ export function DrCaseDetail({ c, mock = false }: { c: DrCase; mock?: boolean })
             <span>Bấm vào ảnh để phóng to</span>
           </div>
           {c.quality && c.quality !== "good" && (
-            <p className="w-full rounded-2xl bg-sev-2/10 px-4 py-2.5 text-xs text-gold-deep">
+            <p className="w-full rounded-xl border border-sev-2/25 bg-sev-2/10 px-4 py-2.5 text-xs text-gold-deep">
               {c.quality === "reject"
                 ? "Ảnh chất lượng kém — kết quả AI có độ tin cậy thấp, nên chụp lại trước khi kết luận."
                 : "Ảnh chỉ ở mức tạm được — đối chiếu kỹ trước khi kết luận."}
@@ -165,7 +165,7 @@ export function DrCaseDetail({ c, mock = false }: { c: DrCase; mock?: boolean })
 }
 
 export function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="mb-4 font-condensed text-[11px] uppercase tracking-wider text-teal-deep">{children}</h3>;
+  return <h3 className="mb-4 inline-flex w-fit items-center rounded-md bg-teal-deep/10 px-2 py-0.5 font-condensed text-[10px] font-semibold uppercase tracking-wider text-teal-deep">{children}</h3>;
 }
 
 export function Field({ label, value }: { label: string; value: React.ReactNode }) {

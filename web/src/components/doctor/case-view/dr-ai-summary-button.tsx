@@ -78,7 +78,7 @@ export function DrAiSummaryButton({ scanId, className }: { scanId: string; class
                   <p className="leading-relaxed text-foreground">{summary.summary}</p>
                   {summary.attention_points.length > 0 && (
                     <div>
-                      <p className="mb-1.5 font-condensed text-[11px] uppercase tracking-[0.2em] text-teal-deep">Điểm cần chú ý</p>
+                      <p className="mb-2 inline-flex w-fit items-center rounded-md bg-teal-deep/10 px-2 py-0.5 font-condensed text-[10px] font-semibold uppercase tracking-wider text-teal-deep">Điểm cần chú ý</p>
                       <ul className="list-disc space-y-1 pl-5 text-foreground">
                         {summary.attention_points.map((a, i) => (
                           <li key={i}>{a}</li>

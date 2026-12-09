@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 import type { AuthUser } from "@/lib/auth/account";
 import { AppHeader } from "@/components/common/layout/app-header";
 import { RedirectingScreen } from "@/components/common/layout/redirecting-screen";
 import { AppNavCard } from "@/components/common/layout/app-nav-card";
 import { WorkspaceHomeButton } from "@/components/common/layout/workspace-home-button";
+import { FundasMark } from "@/components/common/layout/site-header";
 
 /** Shared chrome for every standalone screening page (/upload, /multidisease,
  * /glaucoma, /cataract): a logged-in visitor gets the same workspace shell
@@ -54,7 +56,7 @@ export function ScreeningWorkspaceShell({
   if (embedded) {
     return (
       <div className="flex flex-1 flex-col">
-        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col items-center px-4 pt-8 pb-16 sm:px-6 lg:px-8">
+        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col items-center px-4 pt-8 pb-16 sm:px-6 lg:px-8 lg:pt-10">
           {content}
         </main>
         {children}
@@ -91,19 +93,47 @@ export function ScreeningWorkspaceShell({
           </div>
         </>
       ) : (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-5">
-            <Link
-              href="/"
-              className="font-condensed text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-teal-deep"
-            >
-              ← Trang chủ
-            </Link>
+        <div className="flex flex-1 flex-col bg-[#faf8f4]">
+          <header className="sticky top-0 z-30 border-b border-border/60 bg-card/80 backdrop-blur-xl backdrop-saturate-150">
+            <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6">
+              <div className="flex items-center gap-3">
+                <Link href="/" className="flex items-center gap-2.5" aria-label="Về trang chủ">
+                  <FundasMark className="h-8 w-8" />
+                  <span className="hidden font-display text-[17px] font-semibold tracking-tight text-foreground sm:inline">
+                    Fundas
+                  </span>
+                </Link>
+                <span className="hidden h-5 w-px bg-border sm:block" />
+                <Link
+                  href="/"
+                  className="group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" strokeWidth={2} />
+                  Trang chủ
+                </Link>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/register"
+                  className="hidden rounded-full px-3.5 py-1.5 text-sm text-foreground/80 transition-colors hover:bg-secondary hover:text-foreground sm:inline-flex"
+                >
+                  Đăng ký
+                </Link>
+                <Link
+                  href="/login"
+                  className="glossy inline-flex h-9 items-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm"
+                >
+                  Đăng nhập<span className="hidden sm:inline">&nbsp;để lưu kết quả</span>
+                </Link>
+              </div>
+            </div>
+          </header>
+          <div className="mx-auto w-full max-w-7xl flex-1">
+            <main className="flex w-full flex-1 flex-col items-center justify-center px-4 pt-8 pb-16 sm:px-6 lg:px-8 lg:pt-10">
+              {content}
+            </main>
           </div>
-          <div className="mx-auto w-full max-w-6xl">
-            <main className="flex w-full flex-1 flex-col items-center justify-center px-4 pb-16 sm:px-6">{content}</main>
-          </div>
-        </>
+        </div>
       )}
 
       {children}
