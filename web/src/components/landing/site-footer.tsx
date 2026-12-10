@@ -20,6 +20,7 @@ const COLUMNS = [
       { href: "/#dich-vu", label: "Dịch vụ" },
       { href: "/#do-tin-cay", label: "Độ tin cậy" },
       { href: "/#cach-hoat-dong", label: "Quy trình" },
+      { href: "/architecture", label: "Kiến trúc hệ thống" },
     ],
   },
   {

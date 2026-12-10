@@ -1,0 +1,73 @@
+{
+  "backbone": "inception_resnet_v2",
+  "fold": 0,
+  "stages": [
+    {
+      "key": "stem",
+      "out": [
+        320,
+        25,
+        25
+      ],
+      "params": 440992
+    },
+    {
+      "key": "block35",
+      "out": [
+        320,
+        25,
+        25
+      ],
+      "params": 1231680
+    },
+    {
+      "key": "reduction_a",
+      "out": [
+        1088,
+        12,
+        12
+      ],
+      "params": 2664960
+    },
+    {
+      "key": "block17",
+      "out": [
+        1088,
+        12,
+        12
+      ],
+      "params": 22535680
+    },
+    {
+      "key": "reduction_b",
+      "out": [
+        2080,
+        5,
+        5
+      ],
+      "params": 3880960
+    },
+    {
+      "key": "block8",
+      "out": [
+        2080,
+        5,
+        5
+      ],
+      "params": 20354240
+    },
+    {
+      "key": "conv_7b",
+      "out": [
+        1536,
+        5,
+        5
+      ],
+      "params": 3197952
+    }
+  ],
+  "pooled": 1536,
+  "head_params": 1537,
+  "total_params": 54308001,
+  "score": 1.6988
+}

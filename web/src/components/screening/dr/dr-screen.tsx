@@ -18,6 +18,8 @@ import { DRAWER_SHIFT_PX, DrawerList, DrawerScale, EdgeDrawer } from "@/componen
 import { OtherServicesContent } from "@/components/screening/shared/other-services";
 import { ResultActionBar } from "@/components/screening/shared/result-action-bar";
 import { ScreeningStepsHeader } from "@/components/screening/shared/steps-header";
+import { SampleStrip } from "@/components/screening/shared/sample-strip";
+import { FUNDUS_DEMO_SAMPLES } from "@/lib/screening/demo-samples";
 
 /** Floor on the whole "uploading" -> "done" screen, enforced regardless of
  * how fast uploadImage actually resolves (inference/'s own docs put
@@ -40,24 +42,10 @@ const fadeUp = {
 // checks: the CLIP modality gate rejects non-fundus photos, QuickQual flags
 // blurry/dark ones, and the dropzone only accepts .jpg/.png.
 const TIPS = [
-  {
-    icon: ScanEye,
-    title: "Đúng loại ảnh",
-    body: "Chụp bằng máy chụp đáy mắt — ảnh chụp mắt thường sẽ bị từ chối.",
-  },
-  {
-    icon: Focus,
-    title: "Rõ nét, đủ sáng",
-    body: "Thấy rõ đĩa thị và vùng hoàng điểm, không bị lóa hay tối.",
-  },
-  {
-    icon: FileImage,
-    title: "File gốc",
-    body: "JPG hoặc PNG, tối đa 20MB — không chụp lại từ màn hình.",
-  },
+  { icon: ScanEye, title: "Đúng loại ảnh", body: "chụp từ máy chụp đáy mắt" },
+  { icon: Focus, title: "Rõ nét, đủ sáng", body: "thấy rõ đĩa thị và hoàng điểm" },
+  { icon: FileImage, title: "File gốc", body: "JPG hoặc PNG, tối đa 20MB" },
 ];
-
-const PILLS = ["Kết quả trong vài giây", "20 mô hình cùng đọc", "Không thay thế bác sĩ"];
 
 // "What you get back" -- each item maps to something ScanResultPanel really
 // renders (SeverityGauge, ConsensusIndicator, the quality Alert).
@@ -236,13 +224,6 @@ export function DrScreen({ embedded = false }: { embedded?: boolean }) {
               transition={{ staggerChildren: 0.12, delayChildren: 0.05 }}
               className="min-w-0"
             >
-              <motion.p
-                variants={fadeUp}
-                transition={{ duration: 0.5 }}
-                className="mb-5 inline-flex items-center gap-2 rounded-full border border-teal-deep/20 bg-teal-deep/5 px-3 py-1 font-condensed text-[11px] uppercase tracking-[0.2em] text-teal-deep before:h-1.5 before:w-1.5 before:rounded-full before:bg-teal-deep before:content-['']"
-              >
-                Trước khi tải lên
-              </motion.p>
               <motion.h2
                 variants={fadeUp}
                 transition={{ duration: 0.6 }}
@@ -255,25 +236,33 @@ export function DrScreen({ embedded = false }: { embedded?: boolean }) {
                 transition={{ duration: 0.6 }}
                 className="mt-3 max-w-md text-base leading-relaxed text-muted-foreground"
               >
-                Ảnh càng rõ, kết quả càng đáng tin. Kiểm tra nhanh 3 điểm sau:
+                Ảnh càng rõ, kết quả càng đáng tin.
               </motion.p>
 
-              <motion.div variants={fadeUp} transition={{ duration: 0.6 }} className="mt-8 flex flex-col gap-2.5">
+              <motion.ul variants={fadeUp} transition={{ duration: 0.6 }} className="mt-7 flex flex-col gap-3">
                 {TIPS.map((tip) => (
-                  <div key={tip.title} className="flex items-start gap-3.5 rounded-2xl border border-border/60 bg-secondary/30 p-3.5 transition-colors hover:bg-secondary/60">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-card shadow-xs">
-                      <tip.icon className="h-4.5 w-4.5 text-gold-deep" strokeWidth={1.75} />
+                  <li key={tip.title} className="flex items-center gap-3 text-sm">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-border/70 bg-card shadow-xs">
+                      <tip.icon className="h-4 w-4 text-gold-deep" strokeWidth={1.75} />
                     </span>
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">{tip.title}</p>
-                      <p className="mt-0.5 text-sm leading-snug text-muted-foreground">{tip.body}</p>
-                    </div>
-                  </div>
+                    <span>
+                      <span className="font-semibold text-foreground">{tip.title}</span>
+                      <span className="text-muted-foreground"> — {tip.body}</span>
+                    </span>
+                  </li>
                 ))}
-              </motion.div>
+              </motion.ul>
+
+              <motion.p
+                variants={fadeUp}
+                transition={{ duration: 0.6 }}
+                className="mt-8 border-t border-border/60 pt-4 text-xs leading-relaxed text-muted-foreground"
+              >
+                Kết quả do 20 mô hình AI đọc trong vài giây, chỉ để tham khảo — không thay thế chẩn đoán của bác sĩ.
+              </motion.p>
             </motion.div>
 
-            {/* Right: the aperture itself, plus reassurance pills right under it. */}
+            {/* Right: the aperture itself, plus hosted sample photos to try without one. */}
             <motion.div
               initial={{ opacity: 0, scale: 0.94 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -281,16 +270,7 @@ export function DrScreen({ embedded = false }: { embedded?: boolean }) {
               className="flex min-w-0 flex-col items-center gap-6"
             >
               <UploadDropzone onFile={handleFile} disabled={phase !== "idle"} />
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                {PILLS.map((text) => (
-                  <span
-                    key={text}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card px-3 py-1 text-xs text-muted-foreground shadow-xs before:h-1.5 before:w-1.5 before:rounded-full before:bg-sev-0 before:content-['']"
-                  >
-                    {text}
-                  </span>
-                ))}
-              </div>
+              <SampleStrip samples={FUNDUS_DEMO_SAMPLES} onFile={handleFile} disabled={phase !== "idle"} />
             </motion.div>
           </div>
         </motion.div>

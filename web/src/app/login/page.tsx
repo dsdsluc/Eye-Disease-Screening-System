@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { ArrowRight, Loader2, Mail, ShieldCheck } from "lucide-react";
+import { ArrowRight, Loader2, Mail, Sparkles, Stethoscope, UserRound } from "lucide-react";
 
 import { AuthShell } from "@/components/auth/auth-shell";
 import { IconTextField } from "@/components/common/form/icon-text-field";
@@ -20,6 +20,13 @@ const fadeUp = {
 };
 
 
+// Public demo accounts (already in the DB) so visitors can try both sides of
+// the app without registering.
+const DEMO_ACCOUNTS = [
+  { role: "Bệnh nhân", email: "patient@gmail.com", password: "123456", icon: UserRound, tone: "bg-teal-deep/10 text-teal-deep" },
+  { role: "Bác sĩ", email: "doctor@gmail.com", password: "123456", icon: Stethoscope, tone: "bg-maroon-deep/10 text-maroon-deep" },
+] as const;
+
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
@@ -27,19 +34,32 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [demoLoading, setDemoLoading] = useState<string | null>(null);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function signIn(withEmail: string, withPassword: string) {
     setError(null);
     setSubmitting(true);
     try {
-      const loggedIn = await login(email, password);
+      const loggedIn = await login(withEmail, withPassword);
       // A patient account with no Patient record yet fills one in first.
       router.push(loggedIn.role === "patient" && !loggedIn.patientCode ? "/patient/setup" : routeForRole(loggedIn.role));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Đăng nhập thất bại.");
       setSubmitting(false);
+      setDemoLoading(null);
     }
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    void signIn(email, password);
+  }
+
+  function signInAsDemo(account: (typeof DEMO_ACCOUNTS)[number]) {
+    setEmail(account.email);
+    setPassword(account.password);
+    setDemoLoading(account.email);
+    void signIn(account.email, account.password);
   }
 
   return (
@@ -124,16 +144,50 @@ export default function LoginPage() {
           </motion.div>
         </form>
 
-        <motion.div
-          variants={fadeUp}
-          transition={{ duration: 0.5 }}
-          initial="hidden"
-          animate="show"
-          className="mt-8 flex items-start gap-3 rounded-xl border border-border/70 bg-secondary/50 px-4 py-3 text-xs text-muted-foreground"
-        >
-          <ShieldCheck className="mt-px h-4 w-4 shrink-0 text-teal-deep" strokeWidth={1.75} />
-          <p className="leading-relaxed">Dữ liệu ảnh và kết quả chẩn đoán chỉ hiển thị cho tài khoản đã xác thực.</p>
+        {/* Demo accounts: secondary, below the main action -- one click fills
+            the form and signs in through the same flow. */}
+        <motion.div variants={fadeUp} transition={{ duration: 0.5 }} className="mt-6">
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            <span className="flex items-center gap-1.5">
+              <Sparkles className="h-3 w-3 text-teal-deep" strokeWidth={2} />
+              hoặc dùng thử
+            </span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {DEMO_ACCOUNTS.map((a) => {
+              const Icon = a.icon;
+              const busy = demoLoading === a.email;
+              return (
+                <button
+                  key={a.email}
+                  type="button"
+                  onClick={() => signInAsDemo(a)}
+                  disabled={submitting}
+                  title={`Đăng nhập bằng ${a.email}`}
+                  className="group flex h-12 min-w-0 items-center gap-2.5 rounded-full border border-border bg-card py-1 pr-3 pl-1 text-left shadow-[0_1px_2px_rgba(23,19,16,0.04)] transition-all hover:border-teal-deep/40 hover:bg-secondary/40 disabled:pointer-events-none disabled:opacity-60"
+                >
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${a.tone}`}>
+                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" strokeWidth={1.75} />}
+                  </span>
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block text-sm font-medium text-foreground">{a.role}</span>
+                    <span className="block truncate font-mono text-[10px] text-muted-foreground">{a.email}</span>
+                  </span>
+                  <ArrowRight
+                    className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50 transition-all group-hover:translate-x-0.5 group-hover:text-teal-deep"
+                    strokeWidth={2}
+                  />
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-center text-[11px] text-muted-foreground">
+            Mật khẩu chung: <span className="font-mono text-foreground">123456</span>
+          </p>
         </motion.div>
+
 
         <p className="mt-8 text-center text-sm text-muted-foreground">
           Chưa có tài khoản?{" "}

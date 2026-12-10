@@ -1,0 +1,55 @@
+{
+  "backbone": "seresnext50_32x4d",
+  "fold": 0,
+  "stages": [
+    {
+      "key": "stem",
+      "out": [
+        64,
+        56,
+        56
+      ],
+      "params": 9536
+    },
+    {
+      "key": "layer1",
+      "out": [
+        256,
+        56,
+        56
+      ],
+      "params": 231216
+    },
+    {
+      "key": "layer2",
+      "out": [
+        512,
+        28,
+        28
+      ],
+      "params": 1330304
+    },
+    {
+      "key": "layer3",
+      "out": [
+        1024,
+        14,
+        14
+      ],
+      "params": 7815552
+    },
+    {
+      "key": "layer4",
+      "out": [
+        2048,
+        7,
+        7
+      ],
+      "params": 16124288
+    }
+  ],
+  "pooled": 2048,
+  "head_params": 2049,
+  "total_params": 25512945,
+  "score": 2.1304
+}

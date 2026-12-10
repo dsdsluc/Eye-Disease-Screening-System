@@ -21,6 +21,7 @@ const NAV = [
   { href: "/#dich-vu", label: "Dịch vụ" },
   { href: "/#do-tin-cay", label: "Độ tin cậy" },
   { href: "/#cach-hoat-dong", label: "Quy trình" },
+  { href: "/architecture", label: "Kiến trúc" },
 ] as const;
 
 /** The Fundas mark: a fundus disc -- gold optic disc on a dark field, with a

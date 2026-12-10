@@ -1,0 +1,127 @@
+{
+  "input": [
+    3,
+    224,
+    224
+  ],
+  "stages": [
+    {
+      "key": "stem",
+      "label": "Stem",
+      "blocks": 6,
+      "out": [
+        384,
+        25,
+        25
+      ],
+      "params": 605728,
+      "maps": [
+        "stem-0.png",
+        "stem-1.png",
+        "stem-2.png",
+        "stem-3.png",
+        "stem-4.png",
+        "stem-5.png"
+      ]
+    },
+    {
+      "key": "inception_a",
+      "label": "Inception-A \u00d74",
+      "blocks": 4,
+      "out": [
+        384,
+        25,
+        25
+      ],
+      "params": 1270528,
+      "maps": [
+        "inception_a-0.png",
+        "inception_a-1.png",
+        "inception_a-2.png",
+        "inception_a-3.png",
+        "inception_a-4.png",
+        "inception_a-5.png"
+      ]
+    },
+    {
+      "key": "reduction_a",
+      "label": "Reduction-A",
+      "blocks": 1,
+      "out": [
+        1024,
+        12,
+        12
+      ],
+      "params": 2306112,
+      "maps": [
+        "reduction_a-0.png",
+        "reduction_a-1.png",
+        "reduction_a-2.png",
+        "reduction_a-3.png",
+        "reduction_a-4.png",
+        "reduction_a-5.png"
+      ]
+    },
+    {
+      "key": "inception_b",
+      "label": "Inception-B \u00d77",
+      "blocks": 7,
+      "out": [
+        1024,
+        12,
+        12
+      ],
+      "params": 20553792,
+      "maps": [
+        "inception_b-0.png",
+        "inception_b-1.png",
+        "inception_b-2.png",
+        "inception_b-3.png",
+        "inception_b-4.png",
+        "inception_b-5.png"
+      ]
+    },
+    {
+      "key": "reduction_b",
+      "label": "Reduction-B",
+      "blocks": 1,
+      "out": [
+        1536,
+        5,
+        5
+      ],
+      "params": 2747392,
+      "maps": [
+        "reduction_b-0.png",
+        "reduction_b-1.png",
+        "reduction_b-2.png",
+        "reduction_b-3.png",
+        "reduction_b-4.png",
+        "reduction_b-5.png"
+      ]
+    },
+    {
+      "key": "inception_c",
+      "label": "Inception-C \u00d73",
+      "blocks": 3,
+      "out": [
+        1536,
+        5,
+        5
+      ],
+      "params": 13659264,
+      "maps": [
+        "inception_c-0.png",
+        "inception_c-1.png",
+        "inception_c-2.png",
+        "inception_c-3.png",
+        "inception_c-4.png",
+        "inception_c-5.png"
+      ]
+    }
+  ],
+  "pooled": 1536,
+  "head_params": 1537,
+  "total_params": 41144353,
+  "fold0_score": 2.3345
+}

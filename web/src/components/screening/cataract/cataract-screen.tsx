@@ -64,6 +64,7 @@ const TIPS = [
 
 const PILLS = ["Không cần ảnh đáy mắt", "Bạn xác nhận vùng mắt", "Không thay thế bác sĩ"];
 
+
 // "What you get back" -- each item maps to something CataractResultPanel
 // really renders (probability %, the 5-tier gauge + advice, DoctorReviewNote).
 const RESULT_ITEMS = [
@@ -397,7 +398,7 @@ export function CataractScreen({ embedded = false }: { embedded?: boolean }) {
                 {TIPS.map((tip) => (
                   <div key={tip.title} className="flex items-start gap-3.5 rounded-2xl border border-border/60 bg-secondary/30 p-3.5 transition-colors hover:bg-secondary/60">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-card shadow-xs">
-                      <tip.icon className="h-4.5 w-4.5 text-teal-deep" strokeWidth={1.75} />
+                      <tip.icon className="h-4.5 w-4.5 text-gold-deep" strokeWidth={1.75} />
                     </span>
                     <div>
                       <p className="text-sm font-semibold text-foreground">{tip.title}</p>

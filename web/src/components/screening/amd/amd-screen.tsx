@@ -18,6 +18,8 @@ import { DRAWER_SHIFT_PX, DrawerList, DrawerScale, EdgeDrawer } from "@/componen
 import { OtherServicesContent } from "@/components/screening/shared/other-services";
 import { ResultActionBar } from "@/components/screening/shared/result-action-bar";
 import { ScreeningStepsHeader } from "@/components/screening/shared/steps-header";
+import { SampleStrip } from "@/components/screening/shared/sample-strip";
+import { FUNDUS_DEMO_SAMPLES } from "@/lib/screening/demo-samples";
 
 /** Floor on the whole "uploading" -> "done" screen, enforced regardless of
  * how fast analyzeAmd actually resolves -- inference/'s own docs put
@@ -57,7 +59,6 @@ const TIPS = [
   },
 ];
 
-const PILLS = ["Kết quả trong vài giây", "Tự cân chỉnh sáng, tương phản", "Không thay thế bác sĩ"];
 
 // "What you get back" -- each item maps to something AmdResultPanel really
 // renders (advice-tier headline, probability line, "Lời khuyên" card).
@@ -210,13 +211,6 @@ export function AmdScreen({ embedded = false }: { embedded?: boolean }) {
               transition={{ staggerChildren: 0.12, delayChildren: 0.05 }}
               className="min-w-0"
             >
-              <motion.p
-                variants={fadeUp}
-                transition={{ duration: 0.5 }}
-                className="mb-5 inline-flex items-center gap-2 rounded-full border border-teal-deep/20 bg-teal-deep/5 px-3 py-1 font-condensed text-[11px] uppercase tracking-[0.2em] text-teal-deep before:h-1.5 before:w-1.5 before:rounded-full before:bg-teal-deep before:content-['']"
-              >
-                Trước khi tải lên
-              </motion.p>
               <motion.h2
                 variants={fadeUp}
                 transition={{ duration: 0.6 }}
@@ -229,22 +223,30 @@ export function AmdScreen({ embedded = false }: { embedded?: boolean }) {
                 transition={{ duration: 0.6 }}
                 className="mt-3 max-w-md text-base leading-relaxed text-muted-foreground"
               >
-                Thoái hóa điểm vàng ảnh hưởng thị lực trung tâm. Kiểm tra nhanh 3 điểm sau:
+                Thoái hóa điểm vàng ảnh hưởng thị lực trung tâm.
               </motion.p>
 
-              <motion.div variants={fadeUp} transition={{ duration: 0.6 }} className="mt-8 flex flex-col gap-2.5">
+              <motion.ul variants={fadeUp} transition={{ duration: 0.6 }} className="mt-7 flex flex-col gap-3.5">
                 {TIPS.map((tip) => (
-                  <div key={tip.title} className="flex items-start gap-3.5 rounded-2xl border border-border/60 bg-secondary/30 p-3.5 transition-colors hover:bg-secondary/60">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-card shadow-xs">
-                      <tip.icon className="h-4.5 w-4.5 text-teal-deep" strokeWidth={1.75} />
+                  <li key={tip.title} className="flex items-start gap-3 text-sm">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-border/70 bg-card shadow-xs">
+                      <tip.icon className="h-4 w-4 text-gold-deep" strokeWidth={1.75} />
                     </span>
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">{tip.title}</p>
-                      <p className="mt-0.5 text-sm leading-snug text-muted-foreground">{tip.body}</p>
-                    </div>
-                  </div>
+                    <span className="pt-0.5">
+                      <span className="block font-semibold text-foreground">{tip.title}</span>
+                      <span className="block leading-snug text-muted-foreground">{tip.body}</span>
+                    </span>
+                  </li>
                 ))}
-              </motion.div>
+              </motion.ul>
+
+              <motion.p
+                variants={fadeUp}
+                transition={{ duration: 0.6 }}
+                className="mt-8 border-t border-border/60 pt-4 text-xs leading-relaxed text-muted-foreground"
+              >
+                Ảnh được tự cân chỉnh sáng và tương phản trước khi phân tích — chỉ để tham khảo, không thay thế chẩn đoán của bác sĩ.
+              </motion.p>
             </motion.div>
 
             <motion.div
@@ -254,16 +256,7 @@ export function AmdScreen({ embedded = false }: { embedded?: boolean }) {
               className="flex min-w-0 flex-col items-center gap-6"
             >
               <UploadDropzone onFile={handleFile} disabled={phase !== "idle"} />
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                {PILLS.map((text) => (
-                  <span
-                    key={text}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card px-3 py-1 text-xs text-muted-foreground shadow-xs before:h-1.5 before:w-1.5 before:rounded-full before:bg-sev-0 before:content-['']"
-                  >
-                    {text}
-                  </span>
-                ))}
-              </div>
+              <SampleStrip samples={FUNDUS_DEMO_SAMPLES} onFile={handleFile} disabled={phase !== "idle"} />
             </motion.div>
           </div>
         </motion.div>
